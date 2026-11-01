@@ -128,19 +128,19 @@ public:
 // Debug mode checks - always enabled in debug builds
 #elif defined(EULER_DEBUG)
     #define EULER_CHECK(condition, error_code, ...) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE(condition)(::failsafe::detail::build_message(__VA_ARGS__)))
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE(condition, ::failsafe::detail::build_message(__VA_ARGS__)))
 
     #define EULER_CHECK_INDEX(idx, size) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((idx) < (size))(::failsafe::detail::build_message( \
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((idx) < (size), ::failsafe::detail::build_message( \
             "Index out of bounds: ", (idx), " >= ", (size))))
 
     #define EULER_CHECK_DIMENSIONS(rows1, cols1, rows2, cols2) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((rows1) == (rows2) && (cols1) == (cols2))( \
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((rows1) == (rows2) && (cols1) == (cols2), \
             ::failsafe::detail::build_message( \
                 "Dimension mismatch: ", (rows1), "x", (cols1), " vs ", (rows2), "x", (cols2))))
 
     #define EULER_CHECK_MULTIPLY_DIMENSIONS(cols1, rows2) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((cols1) == (rows2))( \
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((cols1) == (rows2), \
             ::failsafe::detail::build_message( \
                 "Cannot multiply: first matrix has ", (cols1), " columns, second has ", (rows2), " rows")))
 
@@ -148,34 +148,34 @@ public:
         EULER_DETAIL_RUNTIME_CHECK(ENFORCE_NOT_NULL(ptr))
 
     #define EULER_DEBUG_CHECK(condition, error_code, ...) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE(condition)(::failsafe::detail::build_message(__VA_ARGS__)))
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE(condition, ::failsafe::detail::build_message(__VA_ARGS__)))
 
     #define EULER_CHECK_POSITIVE(value, name) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((value) > 0)(::failsafe::detail::build_message( \
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((value) > 0, ::failsafe::detail::build_message( \
             name, " must be positive, got ", (value))))
 
 // Release mode with safety checks - can be enabled via EULER_SAFE_RELEASE
 #elif defined(EULER_SAFE_RELEASE)
     #define EULER_CHECK(condition, error_code, ...) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE(condition)(::failsafe::detail::build_message(__VA_ARGS__)))
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE(condition, ::failsafe::detail::build_message(__VA_ARGS__)))
 
     #define EULER_CHECK_INDEX(idx, size) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((idx) < (size))("Index out of bounds"))
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((idx) < (size), "Index out of bounds"))
 
     #define EULER_CHECK_DIMENSIONS(rows1, cols1, rows2, cols2) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((rows1) == (rows2) && (cols1) == (cols2))("Dimension mismatch"))
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((rows1) == (rows2) && (cols1) == (cols2), "Dimension mismatch"))
 
     #define EULER_CHECK_MULTIPLY_DIMENSIONS(cols1, rows2) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((cols1) == (rows2))("Cannot multiply matrices"))
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((cols1) == (rows2), "Cannot multiply matrices"))
 
     #define EULER_CHECK_NOT_NULL(ptr) \
         EULER_DETAIL_RUNTIME_CHECK(ENFORCE_NOT_NULL(ptr))
 
     #define EULER_DEBUG_CHECK(condition, error_code, ...) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE(condition)(::failsafe::detail::build_message(__VA_ARGS__)))
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE(condition, ::failsafe::detail::build_message(__VA_ARGS__)))
 
     #define EULER_CHECK_POSITIVE(value, name) \
-        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((value) > 0)("Invalid size"))
+        EULER_DETAIL_RUNTIME_CHECK(ENFORCE((value) > 0, "Invalid size"))
 
 // Full release mode - no runtime checks
 #else
@@ -191,17 +191,17 @@ public:
 // Always-on checks for critical errors (even in release) - unless explicitly disabled
 #ifndef EULER_DISABLE_ENFORCE
     #define EULER_CRITICAL_CHECK(condition, error_code, ...) \
-        ENFORCE(condition)(::failsafe::detail::build_message(__VA_ARGS__))
+        ENFORCE(condition, ::failsafe::detail::build_message(__VA_ARGS__))
 #endif
 
 // Numerical checks - optional based on EULER_NUMERICAL_CHECKS
 #ifdef EULER_NUMERICAL_CHECKS
     #define EULER_CHECK_FINITE(value, name) \
-        ENFORCE(std::isfinite(value))(::failsafe::detail::build_message( \
+        ENFORCE(std::isfinite(value), ::failsafe::detail::build_message( \
             name, " is not finite: ", (value)))
     
     #define EULER_CHECK_NOT_ZERO(value, name) \
-        ENFORCE(std::abs(value) > epsilon)(::failsafe::detail::build_message( \
+        ENFORCE(std::abs(value) > epsilon, ::failsafe::detail::build_message( \
             name, " is too close to zero: ", (value)))
 #else
     #define EULER_CHECK_FINITE(value, name) ((void)0)
