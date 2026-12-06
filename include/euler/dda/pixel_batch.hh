@@ -225,53 +225,15 @@ public:
         }
     }
     
-    // Process a batch of antialiased pixels with SIMD coverage accumulation
+    // Process a batch of antialiased pixels: accumulate each pixel's coverage.
+    // A scatter-add (pixels may repeat a position), so it stays scalar.
     static void process_aa_batch(const pixel_batch<aa_pixel<T>>& batch,
                                 T* coverage_buffer,
                                 size_t buffer_width) {
-        #ifdef EULER_HAS_XSIMD
-        if constexpr (simd_traits<T>::has_simd && std::is_floating_point_v<T>) {
-            using batch_t = typename simd_traits<T>::batch_type;
-            constexpr size_t simd_size = simd_traits<T>::batch_size;
-            
-            // Process pixels in SIMD groups
-            size_t i = 0;
-            for (; i + simd_size <= batch.count; i += simd_size) {
-                alignas(32) T x_coords[simd_size];
-                alignas(32) T y_coords[simd_size];
-                alignas(32) T coverages[simd_size];
-                
-                // Extract data for SIMD processing
-                for (size_t j = 0; j < simd_size; ++j) {
-                    x_coords[j] = batch.pixels[i + j].pos.x;
-                    y_coords[j] = batch.pixels[i + j].pos.y;
-                    coverages[j] = batch.pixels[i + j].coverage;
-                }
-                
-                // Load into SIMD registers
-                batch_t x_batch = batch_t::load_aligned(x_coords);
-                batch_t y_batch = batch_t::load_aligned(y_coords);
-                batch_t cov_batch = batch_t::load_aligned(coverages);
-                
-                // Process coverage accumulation
-                // (Implementation depends on specific rendering needs)
-            }
-            
-            // Handle remaining pixels
-            for (; i < batch.count; ++i) {
-                int x = static_cast<int>(batch.pixels[i].pos.x);
-                int y = static_cast<int>(batch.pixels[i].pos.y);
-                coverage_buffer[static_cast<size_t>(y) * buffer_width + static_cast<size_t>(x)] += batch.pixels[i].coverage;
-            }
-        } else
-        #endif
-        {
-            // Scalar fallback
-            for (size_t i = 0; i < batch.count; ++i) {
-                int x = static_cast<int>(batch.pixels[i].pos.x);
-                int y = static_cast<int>(batch.pixels[i].pos.y);
-                coverage_buffer[static_cast<size_t>(y) * buffer_width + static_cast<size_t>(x)] += batch.pixels[i].coverage;
-            }
+        for (size_t i = 0; i < batch.count; ++i) {
+            int x = static_cast<int>(batch.pixels[i].pos.x);
+            int y = static_cast<int>(batch.pixels[i].pos.y);
+            coverage_buffer[static_cast<size_t>(y) * buffer_width + static_cast<size_t>(x)] += batch.pixels[i].coverage;
         }
     }
 };

@@ -121,6 +121,28 @@ TEST_CASE("Batched antialiased line iterator") {
     }
 }
 
+TEST_CASE("Antialiased batch processing accumulates every pixel") {
+    // A full batch: with SIMD enabled, its pixels come in whole SIMD groups
+    constexpr size_t width = 16;
+    pixel_batch<aa_pixel<float>> batch;
+    for (size_t k = 0; k < batch.max_size; ++k) {
+        aa_pixel<float> p{};
+        p.pos = point2f{static_cast<float>(k % width), static_cast<float>(k / width)};
+        p.coverage = 0.25f;
+        REQUIRE(batch.add(p));
+    }
+
+    std::vector<float> coverage(width * (batch.max_size / width + 1), 0.0f);
+    batch_processor<float>::process_aa_batch(batch, coverage.data(), width);
+
+    for (size_t k = 0; k < batch.max_size; ++k) {
+        CHECK(coverage[k] == 0.25f);
+    }
+    for (size_t k = batch.max_size; k < coverage.size(); ++k) {
+        CHECK(coverage[k] == 0.0f);
+    }
+}
+
 TEST_CASE("Batched cubic Bezier iterator") {
     SUBCASE("Simple curve") {
         point2f p0{0.0f, 0.0f};
