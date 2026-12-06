@@ -149,7 +149,7 @@ TEST_CASE("Random Quaternion - Small Rotations") {
     }
     
     SUBCASE("Axis distribution") {
-        float max_angle_rad = 0.1f;
+        double max_angle_rad = 0.1;
         
         const int N = 10000;
         float sum_x = 0.0f, sum_y = 0.0f, sum_z = 0.0f;
@@ -202,7 +202,7 @@ TEST_CASE("Random Quaternion - Normal Distribution") {
     }
     
     SUBCASE("Exponential map accuracy") {
-        float stddev_rad = 0.1f;
+        double stddev_rad = 0.1;
         
         const int N = 100;
         
@@ -317,7 +317,7 @@ TEST_CASE("Random Quaternion - Euler Angles") {
                 min_angle, max_angle,
                 order);
             
-            CHECK(q.is_normalized(1e-5f));
+            CHECK(q.is_normalized(1e-5));
             
             // Should be able to extract angles back
             auto euler = q.to_euler(order);

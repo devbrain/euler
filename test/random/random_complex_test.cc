@@ -173,8 +173,8 @@ TEST_CASE("Random Complex - Annulus") {
     
     SUBCASE("Area distribution") {
         const int N = 10000;
-        float inner = 1.0f;
-        float outer = 3.0f;
+        double inner = 1.0;
+        double outer = 3.0;
         auto middle = 2.0;
         
         int below_middle = 0;

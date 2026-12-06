@@ -184,9 +184,9 @@ TEST_CASE("Comprehensive Square Matrix Operations") {
             // (A * B + C) * D^T - E / 2
             matrix<float, 2, 2> c{{1, 0}, {0, 1}};  // identity
             matrix<float, 2, 2> d{{1, 2}, {3, 4}};
-            matrix<float, 2, 2> e{{2, 2}, {2, 2}};
+            matrix<float, 2, 2> e_mat{{2, 2}, {2, 2}};
             
-            auto expr = (a * b + c) * transpose(d) - e / 2.0f;
+            auto expr = (a * b + c) * transpose(d) - e_mat / 2.0f;
             matrix<float, 2, 2> result = expr;
             
             // Compute expected result step by step
@@ -194,7 +194,7 @@ TEST_CASE("Comprehensive Square Matrix Operations") {
             auto ab_plus_c = ab + c;
             auto d_t = transpose(d);
             auto product = ab_plus_c * d_t;
-            auto e_div_2 = e / 2.0f;
+            auto e_div_2 = e_mat / 2.0f;
             auto expected = product - e_div_2;
             
             CHECK(approx_equal(result, expected));

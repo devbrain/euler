@@ -99,46 +99,46 @@ TEST_CASE("euler::matrix property traits") {
     using namespace euler;
     
     SUBCASE("is_square_matrix") {
-        using mat2x2 = matrix<float, 2, 2>;
-        using mat3x3 = matrix<float, 3, 3>;
-        using mat2x3 = matrix<float, 2, 3>;
-        using vec3 = matrix<float, 3, 1>;
+        using m2x2 = matrix<float, 2, 2>;
+        using m3x3 = matrix<float, 3, 3>;
+        using m2x3 = matrix<float, 2, 3>;
+        using v3 = matrix<float, 3, 1>;
         
-        CHECK(is_square_matrix_v<mat2x2>);
-        CHECK(is_square_matrix_v<mat3x3>);
-        CHECK(!is_square_matrix_v<mat2x3>);
-        CHECK(!is_square_matrix_v<vec3>);
+        CHECK(is_square_matrix_v<m2x2>);
+        CHECK(is_square_matrix_v<m3x3>);
+        CHECK(!is_square_matrix_v<m2x3>);
+        CHECK(!is_square_matrix_v<v3>);
         CHECK(!is_square_matrix_v<float>);
     }
     
     SUBCASE("have_same_dimensions") {
-        using mat3x3_f = matrix<float, 3, 3>;
-        using mat3x3_d = matrix<double, 3, 3>;
-        using mat2x3 = matrix<float, 2, 3>;
-        using mat3x2 = matrix<float, 3, 2>;
+        using m3x3_f = matrix<float, 3, 3>;
+        using m3x3_d = matrix<double, 3, 3>;
+        using m2x3 = matrix<float, 2, 3>;
+        using m3x2 = matrix<float, 3, 2>;
         
-        CHECK(have_same_dimensions_v<mat3x3_f, mat3x3_f>);
-        CHECK(have_same_dimensions_v<mat3x3_f, mat3x3_d>);
-        CHECK(!have_same_dimensions_v<mat3x3_f, mat2x3>);
-        CHECK(!have_same_dimensions_v<mat2x3, mat3x2>);
+        CHECK(have_same_dimensions_v<m3x3_f, m3x3_f>);
+        CHECK(have_same_dimensions_v<m3x3_f, m3x3_d>);
+        CHECK(!have_same_dimensions_v<m3x3_f, m2x3>);
+        CHECK(!have_same_dimensions_v<m2x3, m3x2>);
     }
     
     SUBCASE("can_multiply") {
-        using mat2x3 = matrix<float, 2, 3>;
-        using mat3x4 = matrix<float, 3, 4>;
-        using mat4x2 = matrix<float, 4, 2>;
-        using mat3x3 = matrix<float, 3, 3>;
+        using m2x3 = matrix<float, 2, 3>;
+        using m3x4 = matrix<float, 3, 4>;
+        using m4x2 = matrix<float, 4, 2>;
+        using m3x3 = matrix<float, 3, 3>;
         
-        CHECK(can_multiply_v<mat2x3, mat3x4>);  // 2x3 * 3x4 = valid
-        CHECK(can_multiply_v<mat3x4, mat4x2>);  // 3x4 * 4x2 = valid
-        CHECK(!can_multiply_v<mat2x3, mat4x2>); // 2x3 * 4x2 = invalid
-        CHECK(can_multiply_v<mat3x3, mat3x3>);  // 3x3 * 3x3 = valid
+        CHECK(can_multiply_v<m2x3, m3x4>);  // 2x3 * 3x4 = valid
+        CHECK(can_multiply_v<m3x4, m4x2>);  // 3x4 * 4x2 = valid
+        CHECK(!can_multiply_v<m2x3, m4x2>); // 2x3 * 4x2 = invalid
+        CHECK(can_multiply_v<m3x3, m3x3>);  // 3x3 * 3x3 = valid
     }
     
     SUBCASE("multiplication_result") {
-        using mat2x3 = matrix<float, 2, 3>;
-        using mat3x4 = matrix<float, 3, 4>;
-        using result = multiplication_result_t<mat2x3, mat3x4>;
+        using m2x3 = matrix<float, 2, 3>;
+        using m3x4 = matrix<float, 3, 4>;
+        using result = multiplication_result_t<m2x3, m3x4>;
         
         CHECK(matrix_traits<result>::rows == 2);
         CHECK(matrix_traits<result>::cols == 4);

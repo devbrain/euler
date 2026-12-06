@@ -772,8 +772,9 @@ private:
         
         // Refine with binary search
         for (int iter = 0; iter < 5; ++iter) {
-            T t1 = closest_t - T(0.1) / (1 << iter);
-            T t2 = closest_t + T(0.1) / (1 << iter);
+            const T step = T(0.1) / static_cast<T>(1 << iter);
+            T t1 = closest_t - step;
+            T t2 = closest_t + step;
             t1 = std::clamp(t1, T(0), T(1));
             t2 = std::clamp(t2, T(0), T(1));
             

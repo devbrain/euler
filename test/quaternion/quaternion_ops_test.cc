@@ -103,8 +103,6 @@ TEST_CASE("Squad interpolation") {
 }
 
 TEST_CASE("Complex quaternion operations") {
-    using biquatf = biquaternion<float>;
-    using complexf = complex<float>;
     
     SUBCASE("Biquaternion construction") {
         biquatf bq(

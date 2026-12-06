@@ -35,7 +35,7 @@ public:
         // Calculate output function (XSH RR), uses old state for max ILP
         uint32_t xorshifted = static_cast<uint32_t>(((oldstate >> 18u) ^ oldstate) >> 27u);
         uint32_t rot = static_cast<uint32_t>(oldstate >> 59u);
-        return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
+        return (xorshifted >> rot) | (xorshifted << ((32u - rot) & 31u));
     }
     
     // Min/max values for compatibility

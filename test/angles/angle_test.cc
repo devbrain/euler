@@ -316,26 +316,26 @@ TEST_CASE("Angle wrapping") {
     }
     
     SUBCASE("Wrap radians to [-π, π]") {
-        const float pi = constants<float>::pi;
+        const float pi_f = constants<float>::pi;
         CHECK(std::abs(wrap(radian<float>(0.0f)).value() - 0.0f) < 1e-6f);
-        CHECK(std::abs(wrap(radian<float>(pi/2)).value() - pi/2) < 1e-6f);
-        CHECK(std::abs(wrap(radian<float>(pi)).value() - pi) < 1e-6f);
-        CHECK(std::abs(wrap(radian<float>(1.1f * pi)).value() + 0.9f * pi) < 1e-6f);
-        CHECK(std::abs(wrap(radian<float>(1.5f * pi)).value() + 0.5f * pi) < 1e-6f);
-        CHECK(std::abs(wrap(radian<float>(2.0f * pi)).value() - 0.0f) < 1e-6f);
-        CHECK(std::abs(wrap(radian<float>(-pi/2)).value() + pi/2) < 1e-6f);
-        CHECK(std::abs(wrap(radian<float>(-1.1f * pi)).value() - 0.9f * pi) < 1e-6f);
+        CHECK(std::abs(wrap(radian<float>(pi_f/2)).value() - pi_f/2) < 1e-6f);
+        CHECK(std::abs(wrap(radian<float>(pi_f)).value() - pi_f) < 1e-6f);
+        CHECK(std::abs(wrap(radian<float>(1.1f * pi_f)).value() + 0.9f * pi_f) < 1e-6f);
+        CHECK(std::abs(wrap(radian<float>(1.5f * pi_f)).value() + 0.5f * pi_f) < 1e-6f);
+        CHECK(std::abs(wrap(radian<float>(2.0f * pi_f)).value() - 0.0f) < 1e-6f);
+        CHECK(std::abs(wrap(radian<float>(-pi_f/2)).value() + pi_f/2) < 1e-6f);
+        CHECK(std::abs(wrap(radian<float>(-1.1f * pi_f)).value() - 0.9f * pi_f) < 1e-6f);
     }
     
     SUBCASE("Wrap radians to [0, 2π)") {
-        const float pi = constants<float>::pi;
+        const float pi_f = constants<float>::pi;
         CHECK(std::abs(wrap_positive(radian<float>(0.0f)).value() - 0.0f) < 1e-6f);
-        CHECK(std::abs(wrap_positive(radian<float>(pi/2)).value() - pi/2) < 1e-6f);
-        CHECK(std::abs(wrap_positive(radian<float>(pi)).value() - pi) < 1e-6f);
-        CHECK(std::abs(wrap_positive(radian<float>(1.5f * pi)).value() - 1.5f * pi) < 1e-6f);
-        CHECK(std::abs(wrap_positive(radian<float>(2.0f * pi)).value() - 0.0f) < 1e-6f);
-        CHECK(std::abs(wrap_positive(radian<float>(-pi/2)).value() - 1.5f * pi) < 1e-6f);
-        CHECK(std::abs(wrap_positive(radian<float>(-pi)).value() - pi) < 1e-6f);
+        CHECK(std::abs(wrap_positive(radian<float>(pi_f/2)).value() - pi_f/2) < 1e-6f);
+        CHECK(std::abs(wrap_positive(radian<float>(pi_f)).value() - pi_f) < 1e-6f);
+        CHECK(std::abs(wrap_positive(radian<float>(1.5f * pi_f)).value() - 1.5f * pi_f) < 1e-6f);
+        CHECK(std::abs(wrap_positive(radian<float>(2.0f * pi_f)).value() - 0.0f) < 1e-6f);
+        CHECK(std::abs(wrap_positive(radian<float>(-pi_f/2)).value() - 1.5f * pi_f) < 1e-6f);
+        CHECK(std::abs(wrap_positive(radian<float>(-pi_f)).value() - pi_f) < 1e-6f);
     }
 }
 
@@ -358,13 +358,13 @@ TEST_CASE("Angle interpolation") {
     }
     
     SUBCASE("Radian interpolation") {
-        const float pi = constants<float>::pi;
+        const float pi_f = constants<float>::pi;
         auto a = radian<float>(0.0f);
-        auto b = radian<float>(pi/2);
+        auto b = radian<float>(pi_f/2);
         
         CHECK(std::abs(lerp(a, b, 0.0f).value() - 0.0f) < 1e-6f);
-        CHECK(std::abs(lerp(a, b, 0.5f).value() - pi/4) < 1e-6f);
-        CHECK(std::abs(lerp(a, b, 1.0f).value() - pi/2) < 1e-6f);
+        CHECK(std::abs(lerp(a, b, 0.5f).value() - pi_f/4) < 1e-6f);
+        CHECK(std::abs(lerp(a, b, 1.0f).value() - pi_f/2) < 1e-6f);
     }
 }
 

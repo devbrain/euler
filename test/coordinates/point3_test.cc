@@ -63,10 +63,10 @@ TEST_CASE("point3 constructors") {
         CHECK(pf.y == doctest::Approx(4.7f));
         CHECK(pf.z == doctest::Approx(5.9f));
         
-        point3i pi(pd);
-        CHECK(pi.x == 3);
-        CHECK(pi.y == 4);
-        CHECK(pi.z == 5);
+        point3i ip(pd);
+        CHECK(ip.x == 3);
+        CHECK(ip.y == 4);
+        CHECK(ip.z == 5);
     }
 }
 
@@ -360,43 +360,43 @@ TEST_CASE("point3 geometric operations") {
 TEST_CASE("point3 rounding operations") {
     SUBCASE("round") {
         point3f pf(3.7f, 4.2f, 5.5f);
-        auto pi = round(pf);
-        CHECK(pi.x == 4);
-        CHECK(pi.y == 4);
-        CHECK(pi.z == 6);
+        auto ip = round(pf);
+        CHECK(ip.x == 4);
+        CHECK(ip.y == 4);
+        CHECK(ip.z == 6);
         
         pf = point3f(-3.7f, -4.2f, -5.5f);
-        pi = round(pf);
-        CHECK(pi.x == -4);
-        CHECK(pi.y == -4);
-        CHECK(pi.z == -6);
+        ip = round(pf);
+        CHECK(ip.x == -4);
+        CHECK(ip.y == -4);
+        CHECK(ip.z == -6);
     }
     
     SUBCASE("floor") {
         point3f pf(3.7f, 4.2f, 5.9f);
-        auto pi = floor(pf);
-        CHECK(pi.x == 3);
-        CHECK(pi.y == 4);
-        CHECK(pi.z == 5);
+        auto ip = floor(pf);
+        CHECK(ip.x == 3);
+        CHECK(ip.y == 4);
+        CHECK(ip.z == 5);
         
         pf = point3f(-3.7f, -4.2f, -5.9f);
-        pi = floor(pf);
-        CHECK(pi.x == -4);
-        CHECK(pi.y == -5);
-        CHECK(pi.z == -6);
+        ip = floor(pf);
+        CHECK(ip.x == -4);
+        CHECK(ip.y == -5);
+        CHECK(ip.z == -6);
     }
     
     SUBCASE("ceil") {
         point3f pf(3.1f, 4.2f, 5.9f);
-        auto pi = ceil(pf);
-        CHECK(pi.x == 4);
-        CHECK(pi.y == 5);
-        CHECK(pi.z == 6);
+        auto ip = ceil(pf);
+        CHECK(ip.x == 4);
+        CHECK(ip.y == 5);
+        CHECK(ip.z == 6);
         
         pf = point3f(-3.1f, -4.2f, -5.9f);
-        pi = ceil(pf);
-        CHECK(pi.x == -3);
-        CHECK(pi.y == -4);
-        CHECK(pi.z == -5);
+        ip = ceil(pf);
+        CHECK(ip.x == -3);
+        CHECK(ip.y == -4);
+        CHECK(ip.z == -5);
     }
 }

@@ -133,8 +133,7 @@ TEST_CASE("Comprehensive integration test - Matrix operations") {
         
         // Transpose
         auto trans = transpose(A);
-        CHECK(approx_equal(matrix<float, 2, 2>(trans), 
-                          matrix<float, 2, 2>{{1, 3}, {2, 4}}));
+        CHECK(approx_equal(trans, matrix<float, 2, 2>{{1, 3}, {2, 4}}));
         
         // Determinant
         CHECK(determinant(A) == doctest::Approx(-2));
@@ -150,7 +149,7 @@ TEST_CASE("Comprehensive integration test - Matrix operations") {
         // Power
         auto A2 = pow(A, 2);
         auto A_squared = A * A;
-        CHECK(approx_equal(matrix<float, 2, 2>(A2), A_squared));
+        CHECK(approx_equal(A2, A_squared));
     }
     
     SUBCASE("3x3 matrix operations") {
@@ -195,8 +194,7 @@ TEST_CASE("Comprehensive integration test - Matrix operations") {
         
         // Transpose
         auto AT = transpose(A);
-        CHECK(approx_equal(matrix<float, 3, 2>(AT), 
-                          matrix<float, 3, 2>{{1, 4}, {2, 5}, {3, 6}}));
+        CHECK(approx_equal(AT, matrix<float, 3, 2>{{1, 4}, {2, 5}, {3, 6}}));
     }
 }
 

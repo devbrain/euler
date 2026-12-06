@@ -9,7 +9,7 @@
 
 // Helper to check if two vectors are approximately equal
 template<typename Vec>
-bool vec_approx_equal(const Vec& a, const Vec& b, typename Vec::value_type eps = 1e-6f) {
+bool vec_approx_equal(const Vec& a, const Vec& b, typename Vec::value_type eps = static_cast<typename Vec::value_type>(1e-6)) {
     constexpr size_t N = euler::vector_size_helper<Vec>::value;
     for (size_t i = 0; i < N; ++i) {
         if (std::abs(a[i] - b[i]) > eps) {

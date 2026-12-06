@@ -59,9 +59,9 @@ TEST_CASE("point2 constructors") {
         CHECK(pf.x == doctest::Approx(3.5f));
         CHECK(pf.y == doctest::Approx(4.7f));
         
-        point2i pi(pd);
-        CHECK(pi.x == 3);
-        CHECK(pi.y == 4);
+        point2i ip(pd);
+        CHECK(ip.x == 3);
+        CHECK(ip.y == 4);
     }
     
     SUBCASE("from vector") {
@@ -333,42 +333,42 @@ TEST_CASE("point2 geometric operations") {
 TEST_CASE("point2 rounding operations") {
     SUBCASE("round") {
         point2f pf(3.7f, 4.2f);
-        auto pi = round(pf);
-        CHECK(pi.x == 4);
-        CHECK(pi.y == 4);
+        auto ip = round(pf);
+        CHECK(ip.x == 4);
+        CHECK(ip.y == 4);
         
         pf = point2f(3.5f, 4.5f);
-        pi = round(pf);
-        CHECK(pi.x == 4);  // Round half to even
-        CHECK(pi.y == 5);
+        ip = round(pf);
+        CHECK(ip.x == 4);  // Round half to even
+        CHECK(ip.y == 5);
         
         pf = point2f(-3.7f, -4.2f);
-        pi = round(pf);
-        CHECK(pi.x == -4);
-        CHECK(pi.y == -4);
+        ip = round(pf);
+        CHECK(ip.x == -4);
+        CHECK(ip.y == -4);
     }
     
     SUBCASE("floor") {
         point2f pf(3.7f, 4.2f);
-        auto pi = floor(pf);
-        CHECK(pi.x == 3);
-        CHECK(pi.y == 4);
+        auto ip = floor(pf);
+        CHECK(ip.x == 3);
+        CHECK(ip.y == 4);
         
         pf = point2f(-3.7f, -4.2f);
-        pi = floor(pf);
-        CHECK(pi.x == -4);
-        CHECK(pi.y == -5);
+        ip = floor(pf);
+        CHECK(ip.x == -4);
+        CHECK(ip.y == -5);
     }
     
     SUBCASE("ceil") {
         point2f pf(3.7f, 4.2f);
-        auto pi = ceil(pf);
-        CHECK(pi.x == 4);
-        CHECK(pi.y == 5);
+        auto ip = ceil(pf);
+        CHECK(ip.x == 4);
+        CHECK(ip.y == 5);
         
         pf = point2f(-3.7f, -4.2f);
-        pi = ceil(pf);
-        CHECK(pi.x == -3);
-        CHECK(pi.y == -4);
+        ip = ceil(pf);
+        CHECK(ip.x == -3);
+        CHECK(ip.y == -4);
     }
 }

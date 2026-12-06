@@ -81,7 +81,7 @@ TEST_CASE("Angle operations - factory functions") {
         CHECK(d2.value() == 90.0);
         CHECK((std::is_same_v<decltype(d2), degree<double>>));
         
-        auto d3 = degrees<double>(180.0f);
+        auto d3 = degrees<double>(180.0);
         CHECK(d3.value() == 180.0);
         CHECK((std::is_same_v<decltype(d3), degree<double>>));
     }
@@ -95,7 +95,7 @@ TEST_CASE("Angle operations - factory functions") {
         CHECK(r2.value() == 3.14);
         CHECK((std::is_same_v<decltype(r2), radian<double>>));
         
-        auto r3 = radians<double>(1.0f);
+        auto r3 = radians<double>(1.0);
         CHECK(r3.value() == 1.0);
         CHECK((std::is_same_v<decltype(r3), radian<double>>));
     }

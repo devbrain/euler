@@ -401,7 +401,7 @@ TEST_CASE("Random Angle Generation - Statistical Properties") {
             
             // Convert to unit vector
             auto rad = to_radians(angle);
-            unit_vectors.push_back(complex<float>(static_cast<float>(cos(rad)), static_cast<float>(sin(rad))));
+            unit_vectors.push_back(complex<float>(std::cos(rad.value()), std::sin(rad.value())));
         }
         
         // Compute circular mean
@@ -412,7 +412,7 @@ TEST_CASE("Random Angle Generation - Statistical Properties") {
         mean_vector = mean_vector / static_cast<float>(N);
         
         // Extract mean angle
-        float computed_mean = static_cast<float>(atan2(mean_vector.imag(), mean_vector.real()));
+        float computed_mean = std::atan2(mean_vector.imag(), mean_vector.real());
         if (computed_mean < 0) computed_mean += 2.0f * constants<float>::pi;
         computed_mean *= 180.0f / constants<float>::pi;
         

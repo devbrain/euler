@@ -376,16 +376,16 @@ private:
         point2<T> p{center_.x + a_ * cos_t, center_.y + b_ * sin_t};
         
         // Add main pixel
-        point2i pi = round(p);
+        point2i nearest = round(p);
         auto& main_pixel = pixels_[static_cast<size_t>(pixel_count_++)];
-        main_pixel.pos = point2<T>{static_cast<T>(pi.x), static_cast<T>(pi.y)};
-        main_pixel.distance = static_cast<float>(ellipse_distance(point2<T>(static_cast<T>(pi.x) + T(0.5), static_cast<T>(pi.y) + T(0.5))));
+        main_pixel.pos = point2<T>{static_cast<T>(nearest.x), static_cast<T>(nearest.y)};
+        main_pixel.distance = static_cast<float>(ellipse_distance(point2<T>(static_cast<T>(nearest.x) + T(0.5), static_cast<T>(nearest.y) + T(0.5))));
         main_pixel.coverage = max(0.0f, 1.0f - main_pixel.distance);
         
         // Add neighboring pixels with coverage
         auto check_neighbor = [&](int dx, int dy) {
             if (pixel_count_ >= static_cast<int>(pixels_.size())) return;
-            point2i np{pi.x + dx, pi.y + dy};
+            point2i np{nearest.x + dx, nearest.y + dy};
             T d = ellipse_distance(point2<T>(static_cast<T>(np.x) + T(0.5), static_cast<T>(np.y) + T(0.5)));
             if (d < T(1)) {
                 auto& pixel = pixels_[static_cast<size_t>(pixel_count_++)];

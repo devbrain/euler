@@ -7,6 +7,7 @@
 #include <euler/math/basic.hh>
 #include <euler/random/random.hh>
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace euler {
@@ -78,14 +79,14 @@ angle<T, Unit> random_angle_von_mises(Generator& g,
     T theta_rad;
     while (true) {
         T u1 = g.template uniform<T>();
-        T z = static_cast<T>(cos(constants<T>::pi * u1));
+        T z = std::cos(constants<T>::pi * u1);
         T f = (T(1) + r * z) / (r + z);
         T c = kappa * (r - f);
         
         T u2 = g.template uniform<T>();
         if (u2 < c * (T(2) - c) || u2 <= c * exp(T(1) - c)) {
             T u3 = g.template uniform<T>();
-            theta_rad = (u3 < T(0.5)) ? static_cast<T>(acos(f)) : static_cast<T>(-acos(f));
+            theta_rad = (u3 < T(0.5)) ? std::acos(f) : -std::acos(f);
             break;
         }
     }
