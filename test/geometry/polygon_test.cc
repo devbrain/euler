@@ -33,10 +33,10 @@ std::vector<P> reversed_points(std::vector<P> p) {
 bool inside(const polygon_t& p, double qx, double qy) {
     bool in = false;
     for (std::size_t i = 0, j = p.size() - 1; i < p.size(); j = i++) {
-        const double xi = p[i].x;
-        const double yi = p[i].y;
-        const double xj = p[j].x;
-        const double yj = p[j].y;
+        const auto xi = static_cast<double>(p[i].x);
+        const auto yi = static_cast<double>(p[i].y);
+        const auto xj = static_cast<double>(p[j].x);
+        const auto yj = static_cast<double>(p[j].y);
         if ((yi > qy) != (yj > qy) && qx < (xj - xi) * (qy - yi) / (yj - yi) + xi) {
             in = !in;
         }
@@ -48,8 +48,14 @@ double orient(double ax, double ay, double bx, double by, double cx, double cy) 
     return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
 }
 
+// How q turns from a -> b, q given in double.
+double orient(const point2f& a, const point2f& b, double qx, double qy) {
+    return orient(static_cast<double>(a.x), static_cast<double>(a.y), static_cast<double>(b.x),
+                  static_cast<double>(b.y), qx, qy);
+}
+
 double orient(const point2f& a, const point2f& b, const point2f& c) {
-    return orient(a.x, a.y, b.x, b.y, c.x, c.y);
+    return orient(a, b, static_cast<double>(c.x), static_cast<double>(c.y));
 }
 
 const point2f& corner(const polygon_t& p, const std::vector<int>& indices, std::size_t k) {
@@ -66,9 +72,9 @@ bool on_open_segment(const point2f& a, const point2f& b, const point2f& q) {
 void check_no_t_junctions(const polygon_t& p, const std::vector<int>& indices) {
     int found = 0;
     for (std::size_t t = 0; t < indices.size(); t += 3) {
-        for (std::size_t e = 0; e < 3; ++e) {
-            const point2f& a = corner(p, indices, t + e);
-            const point2f& b = corner(p, indices, t + (e + 1) % 3);
+        for (std::size_t edge = 0; edge < 3; ++edge) {
+            const point2f& a = corner(p, indices, t + edge);
+            const point2f& b = corner(p, indices, t + (edge + 1) % 3);
             for (const int v : indices) {
                 found += on_open_segment(a, b, p[static_cast<std::size_t>(v)]) ? 1 : 0;
             }
@@ -105,7 +111,7 @@ void check_cover(const polygon_t& p, const std::vector<int>& indices) {
         const point2f& a = p[static_cast<std::size_t>(indices[t])];
         const point2f& b = p[static_cast<std::size_t>(indices[t + 1])];
         const point2f& c = p[static_cast<std::size_t>(indices[t + 2])];
-        CHECK(orient(a.x, a.y, b.x, b.y, c.x, c.y) * winding > 0);
+        CHECK(orient(a, b, c) * winding > 0);
     }
     float lo_x = p[0].x;
     float hi_x = p[0].x;
@@ -128,9 +134,9 @@ void check_cover(const polygon_t& p, const std::vector<int>& indices) {
                 const point2f& a = p[static_cast<std::size_t>(indices[t])];
                 const point2f& b = p[static_cast<std::size_t>(indices[t + 1])];
                 const point2f& c = p[static_cast<std::size_t>(indices[t + 2])];
-                const double o1 = orient(a.x, a.y, b.x, b.y, qx, qy) * winding;
-                const double o2 = orient(b.x, b.y, c.x, c.y, qx, qy) * winding;
-                const double o3 = orient(c.x, c.y, a.x, a.y, qx, qy) * winding;
+                const double o1 = orient(a, b, qx, qy) * winding;
+                const double o2 = orient(b, c, qx, qy) * winding;
+                const double o3 = orient(c, a, qx, qy) * winding;
                 covered += o1 > 0 && o2 > 0 && o3 > 0 ? 1 : 0;
             }
             if (covered != (inside(p, qx, qy) ? 1 : 0)) {
@@ -152,9 +158,9 @@ bool segments_meet(const point2f& a, const point2f& b, const point2f& c, const p
     if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) && ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) {
         return true;
     }
-    const auto within = [](const point2f& s, const point2f& e, const point2f& q) {
-        return std::min(s.x, e.x) <= q.x && q.x <= std::max(s.x, e.x) && std::min(s.y, e.y) <= q.y
-               && q.y <= std::max(s.y, e.y);
+    const auto within = [](const point2f& from, const point2f& to, const point2f& q) {
+        return std::min(from.x, to.x) <= q.x && q.x <= std::max(from.x, to.x) && std::min(from.y, to.y) <= q.y
+               && q.y <= std::max(from.y, to.y);
     };
     return (o1 == 0 && within(a, b, c)) || (o2 == 0 && within(a, b, d)) || (o3 == 0 && within(c, d, a))
            || (o4 == 0 && within(c, d, b));
@@ -164,10 +170,10 @@ bool segments_meet(const point2f& a, const point2f& b, const point2f& c, const p
 // on its outer side.
 bool interiors_overlap(const std::array<point2f, 3>& a, const std::array<point2f, 3>& b, double winding) {
     const auto separates = [winding](const std::array<point2f, 3>& t, const std::array<point2f, 3>& other) {
-        for (std::size_t e = 0; e < 3; ++e) {
+        for (std::size_t edge = 0; edge < 3; ++edge) {
             bool all_out = true;
             for (const point2f& q : other) {
-                all_out = all_out && orient(t[e], t[(e + 1) % 3], q) * winding <= 0;
+                all_out = all_out && orient(t[edge], t[(edge + 1) % 3], q) * winding <= 0;
             }
             if (all_out) {
                 return true;
@@ -210,9 +216,9 @@ void check_exact(const polygon_t& p, const std::vector<int>& indices) {
         }
         triangles.push_back({corner(p, indices, t), corner(p, indices, t + 1), corner(p, indices, t + 2)});
         CHECK(orient(triangles.back()[0], triangles.back()[1], triangles.back()[2]) * winding > 0);
-        for (std::size_t e = 0; e < 3; ++e) {
-            const auto u = static_cast<std::size_t>(indices[t + e]);
-            const auto v = static_cast<std::size_t>(indices[t + (e + 1) % 3]);
+        for (std::size_t edge = 0; edge < 3; ++edge) {
+            const auto u = static_cast<std::size_t>(indices[t + edge]);
+            const auto v = static_cast<std::size_t>(indices[t + (edge + 1) % 3]);
             if (boundary_run(p, u, v)) {
                 continue;
             }
@@ -460,7 +466,10 @@ TEST_CASE("geometry/triangulate cuts a long spiral without going round for each 
 
 TEST_CASE("geometry/triangulate checks the index type holds every index") {
     const polygon_t p = star(150, 10, 5);               // 300 corners
+#if defined(EULER_DEBUG) || defined(EULER_SAFE_RELEASE)
+    // EULER_CHECK: off in a plain release build.
     CHECK_THROWS(static_cast<void>(triangulate<std::uint8_t>(polygon_t(p.begin(), p.begin() + 257))));
+#endif
     CHECK(triangulate<std::uint8_t>(polygon_t(p.begin(), p.begin() + 256)).size() == 3 * 254);
 }
 

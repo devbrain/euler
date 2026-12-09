@@ -118,9 +118,9 @@ pt spline_at(const std::vector<pt>& through, bool loop, double s) {
             return {2 * through[0].x - through[1].x, 2 * through[0].y - through[1].y};
         }
         if (i >= n) {
-            const pt e = through[static_cast<std::size_t>(n - 1)];
-            const pt f = through[static_cast<std::size_t>(n - 2)];
-            return {2 * e.x - f.x, 2 * e.y - f.y};
+            const pt last = through[static_cast<std::size_t>(n - 1)];
+            const pt before = through[static_cast<std::size_t>(n - 2)];
+            return {2 * last.x - before.x, 2 * last.y - before.y};
         }
         return through[static_cast<std::size_t>(i)];
     };
@@ -149,10 +149,10 @@ TEST_CASE("geometry/quadratic_bezier stays within the tolerance") {
     const point2f p1{100, 0};
     const pt a = to_pt(p0);
     const pt b = to_pt(c);
-    const pt e = to_pt(p1);
+    const pt end = to_pt(p1);
     const auto curve = [&](double t) {
         const double s = 1 - t;
-        return pt{s * s * a.x + 2 * s * t * b.x + t * t * e.x, s * s * a.y + 2 * s * t * b.y + t * t * e.y};
+        return pt{s * s * a.x + 2 * s * t * b.x + t * t * end.x, s * s * a.y + 2 * s * t * b.y + t * t * end.y};
     };
     for (const float tolerance : {1.0f, 0.25f, 0.05f}) {
         CAPTURE(tolerance);
@@ -357,14 +357,14 @@ TEST_CASE("geometry/ellipse too thin for its coordinates comes back as its long 
 
     // Thin, with a fine tolerance: the points next to the ends of the long axis round onto it and
     // are left out, and the rest is the ellipse still, within the tolerance and a float step.
-    const point2f far{4096, 4096.3f};
-    const auto thin = ellipse(far, 1000.0f, 0.05f, 0.001f);
+    const point2f off_origin{4096, 4096.3f};
+    const auto thin = ellipse(off_origin, 1000.0f, 0.05f, 0.001f);
     REQUIRE(thin.size() > 4);
     CHECK(thin.size() < ellipse(point2f{0, 0.3f}, 1000.0f, 0.05f, 0.001f).size());     // some left out
     CHECK(is_simple(thin));
     const auto true_thin = [&](double s) {
         const double a = 2 * std::numbers::pi * s;
-        return pt{4096 + 1000 * std::cos(a), static_cast<double>(far.y) + 0.05 * std::sin(a)};
+        return pt{4096 + 1000 * std::cos(a), static_cast<double>(off_origin.y) + 0.05 * std::sin(a)};
     };
     CHECK(deviation(thin, true, 20000, true_thin) <= 0.001 + slack);
 
