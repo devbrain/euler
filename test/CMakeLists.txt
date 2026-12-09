@@ -66,6 +66,9 @@ set(EULER_TEST_SOURCES
     dda/test_curve_iterator.cc
     dda/test_bspline_debug.cc
     dda/dda_io_test.cc
+    # Geometry tests
+    geometry/flatten_test.cc
+    geometry/polygon_test.cc
     # Random tests
     random/random_test.cc
     random/random_geom_test.cc
@@ -129,6 +132,7 @@ set(TEST_SUITES
     complex
     coordinates
     dda
+    geometry
     random
     math
     direct

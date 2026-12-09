@@ -192,6 +192,12 @@ c = a + b;  // Uses SSE/AVX/NEON when available
 - Trigonometric: `sin()`, `cos()`, `tan()`, `atan2()`
 - Hyperbolic: `sinh()`, `cosh()`, `tanh()`
 
+### Geometry (`euler/geometry/geometry.hh`)
+- Curves as polylines within a tolerance: `quadratic_bezier()`, `cubic_bezier()`,
+  `catmull_rom()` (centripetal), `arc()`, `ellipse()`
+- Polygons: `signed_area()`, `is_convex()`, `is_simple()`, `triangulate()` (a fan when
+  convex, else ear clipping; no T-junctions)
+
 ## Examples
 
 See the `examples/` directory for more comprehensive examples:

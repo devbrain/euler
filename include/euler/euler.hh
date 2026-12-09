@@ -60,6 +60,7 @@
  * - @ref ComplexModule "Complex": Complex number support
  * - @ref CoordinatesModule "Coordinates": 2D/3D points with projective support
  * - @ref DDAModule "DDA": Digital differential analyzer for rasterization
+ * - @ref GeometryModule "Geometry": Curves as polylines within a tolerance; polygons
  * - @ref MathModule "Math": Mathematical functions (trig, exponential, etc.)
  * - @ref RandomModule "Random": Random generation for geometric objects
  * 
@@ -145,6 +146,12 @@
  */
 
 /**
+ * @defgroup GeometryModule Geometry
+ * @brief Curves as polylines within a tolerance (Bézier, Catmull-Rom, arc, ellipse); polygon
+ *        area, convexity, simplicity and triangulation
+ */
+
+/**
  * @defgroup RandomModule Random Generation
  * @brief Random number generation for geometric objects
  */
@@ -222,6 +229,9 @@
 
 // DDA - Digital Differential Analyzer for rasterization
 #include <euler/dda/dda.hh>
+
+// Geometry - curves as polylines, polygons
+#include <euler/geometry/geometry.hh>
 
 // I/O support - Pretty printing with stream operators
 #include <euler/io/io.hh>
