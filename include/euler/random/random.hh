@@ -45,8 +45,12 @@ public:
     // Generate uniform float in [0, 1)
     template<typename T>
     auto uniform() -> std::enable_if_t<std::is_floating_point_v<T>, T> {
-        // Generate 32-bit random number and scale to [0, 1)
-        return static_cast<T>((*this)()) / static_cast<T>(max() + 1.0);
+        // Scale a 32-bit word to [0, 1). A type with fewer significand bits than 32 (float: 24)
+        // takes the word's top bits only: the whole word would round up to 2^32 for the
+        // largest values and give 1.
+        constexpr int bits = std::numeric_limits<T>::digits < 32 ? std::numeric_limits<T>::digits : 32;
+        constexpr T scale = T(1) / static_cast<T>(uint64_t(1) << bits);
+        return static_cast<T>((*this)() >> (32 - bits)) * scale;
     }
     
     // Generate uniform integer in full range
@@ -94,13 +98,11 @@ public:
     T normal(T mean = T(0), T stddev = T(1)) {
         static_assert(std::is_floating_point_v<T>, "normal distribution requires floating point type");
         
-        // Box-Muller transform with caching
-        static thread_local bool has_saved = false;
-        static thread_local T saved_value;
-        
-        if (has_saved) {
-            has_saved = false;
-            return mean + stddev * saved_value;
+        // Box-Muller transform. It makes two values; the second is kept in this generator for
+        // the next call, so a generator's sequence depends on its seed alone.
+        if (has_spare_normal_) {
+            has_spare_normal_ = false;
+            return mean + stddev * static_cast<T>(spare_normal_);
         }
         
         // Generate two uniform values in (0, 1]
@@ -117,8 +119,8 @@ public:
         T z0 = radius * std::cos(theta);
         T z1 = radius * std::sin(theta);
         
-        saved_value = z1;
-        has_saved = true;
+        spare_normal_ = static_cast<long double>(z1);
+        has_spare_normal_ = true;
         
         return mean + stddev * z0;
     }
@@ -126,6 +128,7 @@ public:
     // Reseed the generator
     void seed(uint64_t s) {
         seed_ = s;
+        has_spare_normal_ = false;
         state_ = 0U;
         inc_ = (s << 1u) | 1u;
         (*this)();
@@ -147,6 +150,8 @@ private:
     uint64_t state_;  // RNG state
     uint64_t inc_;    // Stream (must be odd)
     uint64_t seed_;   // Original seed
+    bool has_spare_normal_ = false;  // normal(): the second value of the last Box-Muller pair
+    long double spare_normal_ = 0;
 };
 
 // Thread-local default generator

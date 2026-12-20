@@ -206,6 +206,43 @@ TEST_CASE("Normal Distribution") {
     }
 }
 
+TEST_CASE("uniform<float>() stays below 1 for the largest words") {
+    // Seed 1 makes a word of 0xFFFFFF80 or more at this position: as a float, the whole word
+    // rounds up to 2^32.
+    random_generator rng(1);
+    rng.discard(5867243);
+    random_generator word = rng;
+    REQUIRE(word() >= 0xFFFFFF80u);
+    const float f = rng.uniform<float>();
+    CHECK(f < 1.0f);
+    CHECK(f >= 0.99999f);
+}
+
+TEST_CASE("normal() depends on the generator's seed alone") {
+    SUBCASE("another generator's spare value does not leak") {
+        random_generator other(7);
+        (void) other.normal<double>();  // leaves the second value of its pair
+        random_generator a(7);
+        random_generator b(7);
+        CHECK(a.normal<double>() == b.normal<double>());
+    }
+    SUBCASE("reseeding drops the spare value") {
+        random_generator a(7);
+        (void) a.normal<double>();
+        a.seed(7);
+        random_generator b(7);
+        CHECK(a.normal<double>() == b.normal<double>());
+        CHECK(a.normal<double>() == b.normal<double>());
+    }
+    SUBCASE("a copy continues the same sequence") {
+        random_generator a(11);
+        (void) a.normal<float>();
+        random_generator b = a;
+        CHECK(a.normal<float>() == b.normal<float>());
+        CHECK(a.normal<float>() == b.normal<float>());
+    }
+}
+
 TEST_CASE("Thread-local generator") {
     SUBCASE("Basic usage") {
         // Thread-local generator should work
