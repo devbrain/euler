@@ -7,6 +7,9 @@
 #include <unordered_set>
 #include <cmath>
 #include <functional>
+#include <limits>
+#include <set>
+#include <utility>
 
 // Hash function for point2i
 namespace std {
@@ -178,7 +181,8 @@ TEST_CASE("Thick line iterator") {
             min_y = std::min(min_y, p.y);
             max_y = std::max(max_y, p.y);
         }
-        CHECK(max_y - min_y >= 2); // At least 3 pixels thick
+        CHECK(min_y == -1); // thickness 3 about y = 0: rows -1 to 1
+        CHECK(max_y == 1);
     }
     
     SUBCASE("Antialiased thick line") {
@@ -215,6 +219,115 @@ TEST_CASE("Thick line iterator") {
         // Each span should be non-empty
         for (const auto& s : span_list) {
             CHECK(s.x_end >= s.x_start);
+        }
+    }
+}
+
+namespace {
+    std::set<std::pair<int, int>> thick_pixels(point2f a, point2f b, float thickness) {
+        std::set<std::pair<int, int>> out;
+        for (auto line = make_thick_line_iterator(a, b, thickness); line != thick_line_iterator<float>::end(); ++line) {
+            CHECK(out.insert({(*line).pos.x, (*line).pos.y}).second); // each pixel once
+        }
+        return out;
+    }
+
+    std::set<std::pair<int, int>> thick_span_pixels(point2f a, point2f b, float thickness) {
+        std::set<std::pair<int, int>> out;
+        int last_y = std::numeric_limits<int>::min();
+        for (auto spans = make_thick_line_spans(a, b, thickness); spans != thick_line_span_iterator<float>::end();
+             ++spans) {
+            const span s = *spans;
+            CHECK(s.y > last_y); // one span per row, from the top
+            last_y = s.y;
+            CHECK(s.x_start <= s.x_end);
+            for (int x = s.x_start; x <= s.x_end; ++x) {
+                out.insert({x, s.y});
+            }
+        }
+        return out;
+    }
+
+    std::set<int> rows_at(const std::set<std::pair<int, int>>& pixels, int x) {
+        std::set<int> rows;
+        for (const auto& [px, py] : pixels) {
+            if (px == x) {
+                rows.insert(py);
+            }
+        }
+        return rows;
+    }
+}
+
+TEST_CASE("A thick line covers exactly its thickness") {
+    SUBCASE("across a horizontal line: t rows, the extra one of an even t above") {
+        CHECK(rows_at(thick_pixels({0, 4}, {10, 4}, 1.0f), 5) == std::set<int>{4});
+        CHECK(rows_at(thick_pixels({0, 4}, {10, 4}, 2.0f), 5) == std::set<int>{3, 4});
+        CHECK(rows_at(thick_pixels({0, 4}, {10, 4}, 3.0f), 5) == std::set<int>{3, 4, 5});
+        CHECK(rows_at(thick_pixels({0, 4}, {10, 4}, 4.0f), 5) == std::set<int>{2, 3, 4, 5});
+        CHECK(rows_at(thick_pixels({0, 4}, {10, 4}, 5.0f), 5) == std::set<int>{2, 3, 4, 5, 6});
+        CHECK(rows_at(thick_pixels({10, 4}, {0, 4}, 2.0f), 5) == std::set<int>{3, 4}); // either way along
+    }
+
+    SUBCASE("across a vertical line: t columns, the extra one of an even t on the left") {
+        const auto pixels = thick_pixels({4, 0}, {4, 10}, 2.0f);
+        std::set<int> columns;
+        for (const auto& [x, y] : pixels) {
+            if (y == 5) {
+                columns.insert(x);
+            }
+        }
+        CHECK(columns == std::set<int>{3, 4});
+    }
+
+    SUBCASE("a fractional thickness covers the centres within half of it") {
+        CHECK(rows_at(thick_pixels({0, 4}, {10, 4}, 2.5f), 5) == std::set<int>{3, 4, 5});
+        CHECK(rows_at(thick_pixels({0, 4.5f}, {10, 4.5f}, 2.0f), 5) == std::set<int>{4, 5});
+    }
+
+    SUBCASE("under 1 is taken as 1") {
+        CHECK(thick_pixels({0, 4}, {10, 4}, 0.25f) == thick_pixels({0, 4}, {10, 4}, 1.0f));
+    }
+
+    SUBCASE("a diagonal of thickness 1 is the one-pixel diagonal") {
+        std::set<std::pair<int, int>> diagonal;
+        for (int k = 0; k <= 8; ++k) {
+            diagonal.insert({k, k});
+        }
+        CHECK(thick_pixels({0, 0}, {8, 8}, 1.0f) == diagonal);
+    }
+
+    SUBCASE("the ends are round") {
+        // Thickness 3 from (2, 4): (1, 3) is 1.41 from the end, inside; (0, 4) is 2 away, outside.
+        const auto pixels = thick_pixels({2, 4}, {10, 4}, 3.0f);
+        CHECK(pixels.count({1, 3}) == 1);
+        CHECK(pixels.count({1, 4}) == 1);
+        CHECK(pixels.count({0, 4}) == 0);
+        CHECK(pixels.count({11, 5}) == 1);
+        CHECK(pixels.count({12, 4}) == 0);
+    }
+
+    SUBCASE("a point is a disc") {
+        const auto pixels = thick_pixels({5, 5}, {5, 5}, 3.0f);
+        CHECK(pixels.size() == 9); // every centre within 1.5: the 3x3 square, its corners 1.41 away
+        CHECK(pixels.count({4, 4}) == 1);
+        CHECK(pixels.count({6, 6}) == 1);
+    }
+
+    SUBCASE("the spans cover the same pixels, row by row") {
+        const std::pair<point2f, point2f> lines[] = {
+            {{0, 4}, {10, 4}}, {{4, 0}, {4, 10}}, {{0, 0}, {8, 8}}, {{1.3f, 2.7f}, {17.9f, 9.2f}},
+            {{20, 3}, {2, 15}}, {{5, 5}, {5, 5}}, {{0, 0}, {3, 40}},
+        };
+        for (const auto& [a, b] : lines) {
+            for (const float t : {1.0f, 2.0f, 3.0f, 4.5f, 7.0f}) {
+                CAPTURE(a.x);
+                CAPTURE(a.y);
+                CAPTURE(b.x);
+                CAPTURE(b.y);
+                CAPTURE(t);
+                CHECK(thick_span_pixels(a, b, t) == thick_pixels(a, b, t));
+            }
         }
     }
 }

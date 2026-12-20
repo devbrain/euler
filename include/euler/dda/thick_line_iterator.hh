@@ -15,6 +15,7 @@
 #include <euler/dda/dda_math.hh>
 #include <euler/core/error.hh>
 #include <algorithm>
+#include <cmath>
 #include <unordered_set>
 #include <vector>
 #include <functional>
@@ -35,84 +36,111 @@ using std::is_floating_point_v;
 using euler::clamp;
 using euler::vec2;
 
-// Hash function for point2i
+namespace detail {
+
+/**
+ * @brief The pixels of a thick line.
+ *
+ * A pixel's centre sits at its whole coordinates, as line_iterator places a line's pixels. A
+ * pixel belongs to the line when its centre lies within thickness / 2 of the segment: the
+ * segment swept by a disc, so the ends are round. A centre on the edge belongs where the edge
+ * faces up or left (the top-left rule), so a line of whole thickness t covers exactly t pixels
+ * across it: a horizontal line at y = 4 of thickness 2 covers rows 3 and 4, of thickness 3 rows
+ * 3 to 5. A thickness under 1 (or not a number) is taken as 1. Each row's pixels are one run.
+ */
 template<typename T>
-struct point2i_hash {
-    size_t operator()(const point2<T>& p) const {
-        return hash<T>{}(p.x) ^ (hash<T>{}(p.y) << 1);
+class thick_line_shape {
+    double ax_, ay_, dx_, dy_, len2_, r_, r2_;
+
+public:
+    thick_line_shape(point2<T> start, point2<T> end, T thickness)
+        : ax_(static_cast<double>(start.x)), ay_(static_cast<double>(start.y)),
+          dx_(static_cast<double>(end.x) - static_cast<double>(start.x)),
+          dy_(static_cast<double>(end.y) - static_cast<double>(start.y)),
+          len2_(dx_ * dx_ + dy_ * dy_),
+          r_((static_cast<double>(thickness) >= 1.0 ? static_cast<double>(thickness) : 1.0) / 2.0),
+          r2_(r_ * r_) {}
+
+    /// @brief The first and the last row that can hold a pixel.
+    [[nodiscard]] int first_row() const { return static_cast<int>(std::ceil(std::min(ay_, ay_ + dy_) - r_)); }
+    [[nodiscard]] int last_row() const { return static_cast<int>(std::floor(std::max(ay_, ay_ + dy_) + r_)); }
+
+    /// @brief Whether the pixel at (x, y) belongs to the line.
+    [[nodiscard]] bool covers(int x, int y) const {
+        const double px = static_cast<double>(x) - ax_;
+        const double py = static_cast<double>(y) - ay_;
+        double s = len2_ > 0.0 ? (px * dx_ + py * dy_) / len2_ : 0.0;
+        s = s < 0.0 ? 0.0 : (s > 1.0 ? 1.0 : s);
+        const double ex = px - s * dx_; // from the nearest point of the segment to the centre
+        const double ey = py - s * dy_;
+        const double d2 = ex * ex + ey * ey;
+        if (d2 != r2_) {
+            return d2 < r2_;
+        }
+        return ey < 0.0 || (ey == 0.0 && ex < 0.0);
+    }
+
+    /// @brief Row @p y's run of pixels: x_start > x_end when the row holds none.
+    [[nodiscard]] span row(int y) const {
+        // The segment's points within r of the row, widened by r, bound the row's run.
+        double s0 = 0.0;
+        double s1 = 1.0;
+        if (dy_ != 0.0) {
+            s0 = (static_cast<double>(y) - r_ - ay_) / dy_;
+            s1 = (static_cast<double>(y) + r_ - ay_) / dy_;
+            if (s0 > s1) {
+                std::swap(s0, s1);
+            }
+            s0 = s0 < 0.0 ? 0.0 : (s0 > 1.0 ? 1.0 : s0);
+            s1 = s1 < 0.0 ? 0.0 : (s1 > 1.0 ? 1.0 : s1);
+        }
+        const double xa = ax_ + s0 * dx_;
+        const double xb = ax_ + s1 * dx_;
+        int lo = static_cast<int>(std::floor(std::min(xa, xb) - r_)) - 1;
+        int hi = static_cast<int>(std::ceil(std::max(xa, xb) + r_)) + 1;
+        while (lo <= hi && !covers(lo, y)) {
+            ++lo;
+        }
+        while (hi >= lo && !covers(hi, y)) {
+            --hi;
+        }
+        return {y, lo, hi};
     }
 };
 
-// Forward declaration
-template<typename T> class filled_circle_iterator;
+} // namespace detail
 
 /**
- * @brief Range wrapper for filled circle used in thick lines
- */
-template<typename T>
-class filled_circle_range {
-    point2<T> center_;
-    T radius_;
-    
-public:
-    filled_circle_range(point2<T> center, T radius)
-        : center_(center), radius_(radius) {}
-    
-    auto begin() const { return filled_circle_iterator<T>(center_, radius_); }
-    auto end() const { return dda_sentinel{}; }
-};
-
-/**
- * @brief Thick line iterator using brush-based approach
+ * @brief Thick line iterator
  * @tparam T Coordinate type
- * 
- * Generates pixels for lines with specified thickness.
- * Uses circular brush swept along the line path.
+ *
+ * Generates the pixels of a line of the given thickness with round ends, row by row from the
+ * top, each row from the left (see detail::thick_line_shape for which pixels).
  */
 template<typename T>
 class thick_line_iterator : public dda_iterator_base<thick_line_iterator<T>, pixel<int>, T> {
     using base = dda_iterator_base<thick_line_iterator<T>, pixel<int>, T>;
-    
+
 public:
     using typename base::value_type;
     using typename base::coord_type;
     using typename base::point_type;
-    
+
 private:
-    line_iterator<T> line_iter_;
-    T thickness_;
-    int radius_;
-    
-    // Current state
-    vector<value_type> current_pixels_;
-    size_t pixel_index_;
-    unordered_set<point2i, point2i_hash<int>> emitted_pixels_;  // To avoid duplicates
-    
-    void generate_brush_pixels() {
-        current_pixels_.clear();
-        pixel_index_ = 0;
-        
-        if (line_iter_ == line_iterator<T>::end()) {
-            this->done_ = true;
-            return;
-        }
-        
-        auto center = (*line_iter_).pos;
-        
-        // Use filled circle iterator for the brush
-        for (auto span : filled_circle_range<int>(center, radius_)) {
-            for (int x = span.x_start; x <= span.x_end; ++x) {
-                point2i p{x, span.y};
-                if (emitted_pixels_.find(p) == emitted_pixels_.end()) {
-                    current_pixels_.push_back({p});
-                    emitted_pixels_.insert(p);
-                }
+    detail::thick_line_shape<T> shape_;
+    int last_row_;
+    span row_{};
+
+    void find_row(int y) {
+        for (; y <= last_row_; ++y) {
+            row_ = shape_.row(y);
+            if (row_.x_start <= row_.x_end) {
+                return;
             }
         }
-        
-        ++line_iter_;
+        this->done_ = true;
     }
-    
+
 public:
     /**
      * @brief Construct thick line iterator
@@ -121,29 +149,25 @@ public:
      * @param thickness Line thickness in pixels
      */
     thick_line_iterator(point2<T> start, point2<T> end, T thickness)
-        : line_iter_(start, end), thickness_(thickness) {
-        
-        radius_ = static_cast<int>(round(thickness / T(2)));
-        if (radius_ < 0) radius_ = 0;
-        
-        generate_brush_pixels();
+        : shape_(start, end, thickness), last_row_(shape_.last_row()) {
+        find_row(shape_.first_row());
     }
-    
+
     /**
      * @brief Get current pixel
      */
     value_type operator*() const {
-        EULER_CHECK_INDEX(pixel_index_, current_pixels_.size());
-        return current_pixels_[pixel_index_];
+        return value_type{point2i{row_.x_start, row_.y}};
     }
-    
+
     /**
      * @brief Advance to next pixel
      */
     thick_line_iterator& operator++() {
-        pixel_index_++;
-        if (pixel_index_ >= current_pixels_.size()) {
-            generate_brush_pixels();
+        if (row_.x_start < row_.x_end) {
+            ++row_.x_start;
+        } else {
+            find_row(row_.y + 1);
         }
         return *this;
     }
@@ -278,143 +302,57 @@ public:
 /**
  * @brief Scanline-based thick line iterator
  * @tparam T Coordinate type
- * 
- * Generates horizontal spans for filled thick lines.
- * More efficient for very thick lines.
+ *
+ * Generates the rows of a thick line as horizontal spans, from the top: the same pixels as
+ * thick_line_iterator, one span per row. More efficient for very thick lines.
  */
 template<typename T>
 class thick_line_span_iterator : public dda_iterator_base<thick_line_span_iterator<T>, span, T> {
     using base = dda_iterator_base<thick_line_span_iterator<T>, span, T>;
-    
+
 public:
     using typename base::value_type;
     using typename base::coord_type;
     using typename base::point_type;
-    
+
 private:
-    point2<T> start_, end_;
-    T half_thickness_;
-    vec2<T> line_vec_;
-    vec2<T> normal_;
-    T line_length_;
-    
-    int y_min_, y_max_;
-    int current_y_;
-    
-    pair<int, int> compute_span_at_y(int y) const {
-        T y_center = static_cast<T>(y) + T(0.5);
+    detail::thick_line_shape<T> shape_;
+    int last_row_;
+    span row_{};
 
-        // Find intersection of scanline with thick line
-        // The thick line is the set of points within half_thickness_ of the line segment
-
-        int x_min = numeric_limits<int>::max();
-        int x_max = numeric_limits<int>::min();
-
-        // Check intersection with line capsule
-        if (line_length_ > T(0)) {
-            T line_vec_y_sq = line_vec_.y() * line_vec_.y();
-
-            // Handle horizontal lines (line_vec_.y() == 0) separately
-            if (line_vec_y_sq > T(0)) {
-                // Project scanline onto line direction
-                T t1 = ((y_center - start_.y) * line_vec_.y() -
-                        half_thickness_ * abs(normal_.y())) / line_vec_y_sq;
-                T t2 = ((y_center - start_.y) * line_vec_.y() +
-                        half_thickness_ * abs(normal_.y())) / line_vec_y_sq;
-
-                t1 = clamp(t1, T(0), T(1));
-                t2 = clamp(t2, T(0), T(1));
-
-                if (t1 <= t2) {
-                    auto v1 = vec2<T>(t1 * line_vec_[0], t1 * line_vec_[1]);
-                    auto v2 = vec2<T>(t2 * line_vec_[0], t2 * line_vec_[1]);
-                    auto p1 = start_ + v1;
-                    auto p2 = start_ + v2;
-
-                    // Expand by perpendicular thickness
-                    T perp_dist = half_thickness_ * abs(normal_.x());
-                    x_min = static_cast<int>(floor(min(p1.x, p2.x) - perp_dist));
-                    x_max = static_cast<int>(ceil(max(p1.x, p2.x) + perp_dist));
-                }
-            } else {
-                // Horizontal line: check if scanline is within thickness of the line
-                T dy = abs(y_center - start_.y);
-                if (dy <= half_thickness_) {
-                    // The entire line segment is at this y level (within thickness)
-                    x_min = static_cast<int>(floor(min(start_.x, end_.x) - half_thickness_));
-                    x_max = static_cast<int>(ceil(max(start_.x, end_.x) + half_thickness_));
-                }
+    void find_row(int y) {
+        for (; y <= last_row_; ++y) {
+            row_ = shape_.row(y);
+            if (row_.x_start <= row_.x_end) {
+                return;
             }
         }
-
-        // Check circles at endpoints
-        auto check_circle = [&](point2<T> center) {
-            T dy = y_center - center.y;
-            if (abs(dy) <= half_thickness_) {
-                T dx = sqrt(half_thickness_ * half_thickness_ - dy * dy);
-                x_min = min(x_min, static_cast<int>(floor(center.x - dx)));
-                x_max = max(x_max, static_cast<int>(ceil(center.x + dx)));
-            }
-        };
-
-        check_circle(start_);
-        check_circle(end_);
-
-        return {x_min, x_max};
+        this->done_ = true;
     }
-    
+
 public:
     /**
      * @brief Construct thick line span iterator
      */
     thick_line_span_iterator(point2<T> start, point2<T> end, T thickness)
-        : start_(start), end_(end), half_thickness_(thickness / T(2)) {
-
-        line_vec_ = end - start;
-        line_length_ = length(line_vec_);
-
-        if (line_length_ > T(0)) {
-            normal_ = normalize(perp(line_vec_));
-        }
-
-        // Compute vertical bounds
-        y_min_ = static_cast<int>(floor(min(start.y, end.y) - half_thickness_));
-        y_max_ = static_cast<int>(ceil(max(start.y, end.y) + half_thickness_));
-        current_y_ = y_min_;
-
-        // Skip to first valid span
-        skip_empty_spans();
+        : shape_(start, end, thickness), last_row_(shape_.last_row()) {
+        find_row(shape_.first_row());
     }
 
     /**
      * @brief Get current span
      */
     value_type operator*() const {
-        auto [x_min, x_max] = compute_span_at_y(current_y_);
-        return {current_y_, x_min, x_max};
+        return row_;
     }
 
     /**
      * @brief Advance to next span
      */
     thick_line_span_iterator& operator++() {
-        current_y_++;
-        skip_empty_spans();
+        find_row(row_.y + 1);
         return *this;
     }
-
-private:
-    void skip_empty_spans() {
-        while (current_y_ <= y_max_) {
-            auto [x_min, x_max] = compute_span_at_y(current_y_);
-            if (x_min <= x_max) {
-                return;  // Found a valid span
-            }
-            current_y_++;
-        }
-        this->done_ = true;
-    }
-
 };
 
 /**

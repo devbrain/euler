@@ -1,4 +1,6 @@
 #include <doctest/doctest.h>
+#include <set>
+#include <tuple>
 #include <euler/dda/batched_iterators.hh>
 #include <euler/dda/dda.hh>
 #include <euler/core/compiler.hh>
@@ -390,12 +392,12 @@ TEST_CASE("Batched thick line iterator") {
         
         CHECK(!pixels.empty());
         
-        // Check thickness constraint
-        // For thickness 5, radius is round(2.5) = 3, so y should be in [7, 13]
+        // Thickness 5 about y = 10: rows 8 to 12, all of them
+        std::set<int> rows;
         for (const auto& p : pixels) {
-            CHECK(p.y >= 7);  // 10 - 3
-            CHECK(p.y <= 13); // 10 + 3
+            rows.insert(p.y);
         }
+        CHECK(rows == std::set<int>{8, 9, 10, 11, 12});
         
         // No duplicate pixels
         std::unordered_set<point2i> pixel_set(pixels.begin(), pixels.end());
@@ -417,6 +419,32 @@ TEST_CASE("Batched thick line iterator") {
         });
         
         CHECK(total_pixels > 0);
+    }
+
+    SUBCASE("the batches give the unbatched pixels and spans") {
+        const point2f a{1.5f, 2.0f};
+        const point2f b{37.0f, 21.5f};
+        for (const float t : {1.0f, 2.0f, 5.0f}) {
+            CAPTURE(t);
+            std::vector<point2i> unbatched;
+            for (auto it = make_thick_line_iterator(a, b, t); it != thick_line_iterator<float>::end(); ++it) {
+                unbatched.push_back((*it).pos);
+            }
+            auto batched = make_batched_thick_line(a, b, t);
+            CHECK(collect_pixels(batched) == unbatched);
+
+            std::vector<std::tuple<int, int, int>> spans;
+            for (auto it = make_thick_line_spans(a, b, t); it != thick_line_span_iterator<float>::end(); ++it) {
+                spans.emplace_back((*it).y, (*it).x_start, (*it).x_end);
+            }
+            std::vector<std::tuple<int, int, int>> batched_spans;
+            make_batched_thick_line_spans(a, b, t).process_all([&](const auto& batch) {
+                for (size_t i = 0; i < batch.count; ++i) {
+                    batched_spans.emplace_back(batch.pixels[i].y, batch.pixels[i].x_start, batch.pixels[i].x_end);
+                }
+            });
+            CHECK(batched_spans == spans);
+        }
     }
 }
 
