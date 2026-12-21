@@ -83,18 +83,6 @@ if(NEUTRINO_EULER_BUILD_BENCHMARKS)
     neutrino_fetch_benchmark()
 endif()
 
-# SDL2 and ImGui for examples
-if(NEUTRINO_EULER_BUILD_EXAMPLES)
-    find_package(SDL2 QUIET)
-    if(SDL2_FOUND)
-        message(STATUS "[euler] Found SDL2, graphics examples will be built")
-        include(${NEUTRINO_CMAKE_DIR}/deps/imgui.cmake)
-        neutrino_fetch_imgui()
-    else()
-        message(STATUS "[euler] SDL2 not found, some graphics examples will be skipped")
-    endif()
-endif()
-
 # =============================================================================
 # Main library target (header-only)
 # =============================================================================
