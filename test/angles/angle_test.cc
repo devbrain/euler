@@ -205,6 +205,24 @@ TEST_CASE("Angle comparisons") {
         CHECK(b >= c);
         CHECK(!(a >= b));
     }
+
+    SUBCASE("Across units: the right operand is converted to the left's unit") {
+        const degree<float> right = 90.0_deg;
+        const radian<float> one = radian<float>(1.0f);     // about 57.3 degrees
+        CHECK(degree<float>(0.0f) == radian<float>(0.0f));
+        CHECK(radian<float>(0.0f) == degree<float>(0.0f));
+        CHECK(right != one);
+        CHECK(one != right);
+
+        CHECK(one < right);
+        CHECK(right > one);
+        CHECK(one <= right);
+        CHECK(right >= one);
+        CHECK(!(right < one));
+        CHECK(!(one > right));
+        CHECK(degree<float>(45.0f) < one);
+        CHECK(one > degree<float>(45.0f));
+    }
 }
 
 TEST_CASE("Angle increment/decrement operators") {

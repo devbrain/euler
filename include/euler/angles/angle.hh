@@ -370,6 +370,39 @@ private:
 };
 
 /**
+ * @brief Compare angles in different units
+ * @ingroup AnglesModule
+ * @param lhs Left operand
+ * @param rhs Right operand, converted to @p lhs's unit
+ * @return true if the angles are equal in @p lhs's unit
+ *
+ * @details
+ * Without it, `degree == radian` has two equally good candidates, each operand's own
+ * comparison with the other operand converted, which C++20 makes ambiguous (Clang rejects the
+ * comparison; GCC takes the left operand's). Here @p rhs is converted, as GCC did.
+ */
+template<typename T, typename Unit, typename OtherUnit>
+    requires (!std::is_same_v<Unit, OtherUnit>)
+constexpr bool operator==(const angle<T, Unit>& lhs, const angle<T, OtherUnit>& rhs) {
+    return lhs == angle<T, Unit>(rhs);
+}
+
+/**
+ * @brief Order angles in different units
+ * @ingroup AnglesModule
+ * @param lhs Left operand
+ * @param rhs Right operand, converted to @p lhs's unit
+ * @return The ordering of the angles in @p lhs's unit
+ *
+ * @details As operator==: one candidate, so `degree < radian` is not ambiguous.
+ */
+template<typename T, typename Unit, typename OtherUnit>
+    requires (!std::is_same_v<Unit, OtherUnit>)
+constexpr auto operator<=>(const angle<T, Unit>& lhs, const angle<T, OtherUnit>& rhs) {
+    return lhs <=> angle<T, Unit>(rhs);
+}
+
+/**
  * @brief Add two angles
  * @ingroup AnglesModule
  * @param lhs Left operand
