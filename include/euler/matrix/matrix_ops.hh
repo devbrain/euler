@@ -32,7 +32,9 @@ template<matrix_like A>
 constexpr auto transpose(const A& a) {
     using M = detail::matrix_base_t<A>;
     matrix<typename M::value_type, M::cols, M::rows, M::column_major> result;
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < M::rows; ++i) {
+        EULER_LOOP_UNROLL(16)
         for (size_t j = 0; j < M::cols; ++j) {
             detail::at(result, j, i) = detail::at(a, i, j);
         }
@@ -46,6 +48,7 @@ template<matrix_like A>
 constexpr auto trace(const A& a) {
     using M = detail::matrix_base_t<A>;
     typename M::value_type sum{};
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < M::rows; ++i) {
         sum += detail::at(a, i, i);
     }
@@ -125,7 +128,9 @@ auto pow(const A& a, int exponent) -> detail::matrix_base_t<A> {
 template<typename T, size_t M, size_t N>
 constexpr auto outer_product(const vector<T, M>& u, const vector<T, N>& v) -> matrix<T, M, N> {
     matrix<T, M, N> result;
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < M; ++i) {
+        EULER_LOOP_UNROLL(16)
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = u[i] * v[j];
         }

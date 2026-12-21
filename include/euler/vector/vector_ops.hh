@@ -55,6 +55,7 @@ template<vector_like A, vector_like B>
     requires detail::same_dimension<A, B>
 constexpr auto dot(const A& a, const B& b) {
     detail::value_of_t<A> result{};
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < detail::dimension_v<A>; ++i) {
         result += a.data()[i] * b.data()[i];
     }
@@ -104,6 +105,7 @@ std::remove_cvref_t<A> reflect(const A& incident, const B& normal) {
     using T = detail::value_of_t<A>;
     const T two_dot = T(2) * dot(incident, normal);
     std::remove_cvref_t<A> result;
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < detail::dimension_v<A>; ++i) {
         result.data()[i] = incident.data()[i] - two_dot * normal.data()[i];
     }
@@ -124,6 +126,7 @@ std::remove_cvref_t<A> refract(const A& incident, const B& normal, S eta) {
         return result;  // total internal reflection
     }
     const K along_normal = detail::to<K>(ratio * n_dot_i + detail::to<K>(std::sqrt(k)));
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < detail::dimension_v<A>; ++i) {
         result.data()[i] = detail::to<T>(ratio * detail::to<K>(incident.data()[i]) -
                                          along_normal * detail::to<K>(normal.data()[i]));
@@ -150,6 +153,7 @@ auto project(const A& a, const B& b) {
                "Cannot project onto zero-length vector");
     const T scale = b_len_sq <= T(0) ? T(0) : dot(a, b) / b_len_sq;
     detail::elementwise_result_t<A, B> result;
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < detail::dimension_v<A>; ++i) {
         result.data()[i] = scale * b.data()[i];
     }
@@ -225,6 +229,7 @@ std::remove_cvref_t<A> clamp(const A& v, const Lo& lo, const Hi& hi) {
         }
     };
     std::remove_cvref_t<A> result;
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < detail::dimension_v<A>; ++i) {
         result.data()[i] = std::min(std::max(v.data()[i], bound(lo, i)), bound(hi, i));
     }
@@ -248,6 +253,7 @@ template<vector_like A, typename S = detail::value_of_t<A>>
 constexpr bool approx_equal(const A& a, const A& b, S eps = constants<S>::epsilon) {
     using K = detail::scalar_compute_t<detail::value_of_t<A>, S>;
     const K tolerance = detail::to<K>(eps);
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < detail::dimension_v<A>; ++i) {
         const K x = detail::to<K>(a.data()[i]);
         const K y = detail::to<K>(b.data()[i]);

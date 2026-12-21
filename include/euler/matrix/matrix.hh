@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <euler/core/compiler.hh>
 #include <euler/core/types.hh>
 #include <euler/core/traits.hh>
 #include <euler/core/error.hh>
@@ -601,6 +602,9 @@ constexpr auto& at(M& m, size_t i, size_t j) noexcept {
     }
 }
 
+// The element loops below carry EULER_LOOP_UNROLL: GCC does not unroll them on its own at -O2,
+// which keeps small vectors and matrices on the stack instead of in registers.
+
 // Element-wise over two same-shaped operands; a vector's storage is in index order in any layout
 template<typename R, typename A, typename B, typename F>
 constexpr R zip(const A& a, const B& b, F f) {
@@ -610,11 +614,14 @@ constexpr R zip(const A& a, const B& b, F f) {
     R r;
     if constexpr ((MA::column_major == MR::column_major && MB::column_major == MR::column_major) ||
                   MR::rows == 1 || MR::cols == 1) {
+        EULER_LOOP_UNROLL(16)
         for (size_t i = 0; i < MR::size; ++i) {
             r.data()[i] = to<typename MR::value_type>(f(a.data()[i], b.data()[i]));
         }
     } else {
+        EULER_LOOP_UNROLL(16)
         for (size_t i = 0; i < MR::rows; ++i) {
+            EULER_LOOP_UNROLL(16)
             for (size_t j = 0; j < MR::cols; ++j) {
                 at(r, i, j) = to<typename MR::value_type>(f(at(a, i, j), at(b, i, j)));
             }
@@ -627,6 +634,7 @@ constexpr R zip(const A& a, const B& b, F f) {
 template<typename A, typename F>
 constexpr A map(const A& a, F f) {
     A r;
+    EULER_LOOP_UNROLL(16)
     for (size_t i = 0; i < matrix_base_t<A>::size; ++i) {
         r.data()[i] = to<value_of_t<A>>(f(a.data()[i]));
     }
@@ -666,9 +674,12 @@ constexpr auto operator*(const A& a, const B& b) {
         static_assert(MR::rows == detail::matrix_base_t<A>::rows && MR::cols == detail::matrix_base_t<B>::cols);
         constexpr size_t inner = detail::matrix_base_t<A>::cols;
         R r;
+        EULER_LOOP_UNROLL(16)
         for (size_t i = 0; i < MR::rows; ++i) {
+            EULER_LOOP_UNROLL(16)
             for (size_t j = 0; j < MR::cols; ++j) {
                 detail::value_of_t<A> sum{};
+                EULER_LOOP_UNROLL(16)
                 for (size_t k = 0; k < inner; ++k) {
                     sum += detail::at(a, i, k) * detail::at(b, k, j);
                 }
