@@ -103,6 +103,11 @@ add_executable(euler_unittest ${EULER_TEST_SOURCES})
 neutrino_target_warnings(euler_unittest)
 target_link_libraries(euler_unittest PRIVATE euler::euler doctest::doctest)
 
+# These tests divide by zero on purpose to check the IEEE result (inf). MSVC's optimizer sees the
+# constant zero through the inlined operators and reports C4723 (potential divide by 0).
+set_source_files_properties(matrix/scalar_matrix_ops_test.cc vector/scalar_vector_ops_test.cc
+    PROPERTIES COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/wd4723>")
+
 # Add sanitizer flags if enabled
 if(NEUTRINO_EULER_ENABLE_SANITIZERS)
     if(NEUTRINO_COMPILER_IS_GCC OR NEUTRINO_COMPILER_IS_CLANG)
