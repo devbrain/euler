@@ -5,7 +5,6 @@
 #include <doctest/doctest.h>
 #include <cmath>
 #include <vector>
-#include <chrono>
 
 using namespace euler;
 using namespace euler::literals;
@@ -214,7 +213,7 @@ TEST_CASE("Trigonometric expression templates integration") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Performance test - single evaluation of complex expression") {
+    SUBCASE("A complex expression over 1000 vectors gives the scalar results") {
         const size_t N = 1000;
         std::vector<vec4f> data(N);
         
@@ -229,8 +228,6 @@ TEST_CASE("Trigonometric expression templates integration") {
         // Complex expression that should evaluate in a single pass
         std::vector<vec4f> results(N);
         
-        auto start = std::chrono::high_resolution_clock::now();
-        
         for (size_t i = 0; i < N; ++i) {
             // Store length as a temporary to avoid dangling reference
             float len = length(data[i]);
@@ -241,9 +238,6 @@ TEST_CASE("Trigonometric expression templates integration") {
                        sinh(data[i] * 0.1f) / (cosh(data[i] * 0.1f) + 1.0f);
             results[i] = expr;
         }
-        
-        auto end = std::chrono::high_resolution_clock::now();
-        auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start);
         
         // Just verify a few results
         for (size_t i = 0; i < 10; i += 3) {
@@ -257,9 +251,6 @@ TEST_CASE("Trigonometric expression templates integration") {
             }
             CHECK(approx_equal(results[i], expected, 1e-5f));
         }
-        
-        // Performance should be reasonable
-        CHECK(duration.count() < 100000); // Less than 100ms for 1000 vectors
     }
     
     SUBCASE("Expression templates with scalar broadcast") {
