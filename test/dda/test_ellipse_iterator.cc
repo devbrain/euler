@@ -5,6 +5,7 @@
 #include <euler/angles/degree.hh>
 #include <euler/angles/radian.hh>
 #include <euler/core/compiler.hh>
+#include <map>
 #include <vector>
 #include <unordered_set>
 #include <cmath>

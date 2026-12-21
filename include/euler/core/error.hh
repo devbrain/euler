@@ -4,7 +4,11 @@
  */
 #pragma once
 
-#include <failsafe/failsafe.hh>
+// Only the parts of failsafe used here: ENFORCE, THROW and build_message. The umbrella
+// <failsafe/failsafe.hh> also brings the logger and its stderr backend, with <chrono>.
+#include <failsafe/enforce.hh>
+#include <failsafe/exception.hh>
+#include <failsafe/detail/string_utils.hh>
 #include <euler/core/types.hh>
 #include <cmath>
 #include <stdexcept>
