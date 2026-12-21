@@ -15,7 +15,7 @@ TEST_CASE("Scalar-vector operations") {
         auto result = 1.0f / v;
         vector<float, 3> expected{1.0f, 0.5f, 0.25f};
         
-        CHECK(approx_equal(vector<float, 3>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Scalar subtraction from vector") {
@@ -25,7 +25,7 @@ TEST_CASE("Scalar-vector operations") {
         auto result = 10.0f - v;
         vector<float, 4> expected{9.0f, 7.0f, 5.0f, 3.0f};
         
-        CHECK(approx_equal(vector<float, 4>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Scalar power with vector exponent") {
@@ -35,7 +35,7 @@ TEST_CASE("Scalar-vector operations") {
         auto result = 2.0f ^ v;
         vector<float, 3> expected{2.0f, 4.0f, 8.0f};
         
-        CHECK(approx_equal(vector<float, 3>(result), expected, 1e-5f));
+        CHECK(approx_equal(result, expected, 1e-5f));
     }
     
     SUBCASE("Reciprocal function") {
@@ -44,7 +44,7 @@ TEST_CASE("Scalar-vector operations") {
         auto result = reciprocal(v);
         vector<float, 4> expected{0.5f, 0.25f, 0.2f, 0.1f};
         
-        CHECK(approx_equal(vector<float, 4>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Element inverse function") {
@@ -53,7 +53,7 @@ TEST_CASE("Scalar-vector operations") {
         auto result = element_inverse(v);
         vector<double, 3> expected{2.0, 4.0, 8.0};
         
-        CHECK(approx_equal(vector<double, 3>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Chained scalar operations") {
@@ -63,7 +63,7 @@ TEST_CASE("Scalar-vector operations") {
         auto result = (10.0f - v) / 2.0f;
         vector<float, 3> expected{4.5f, 4.0f, 3.5f};
         
-        CHECK(approx_equal(vector<float, 3>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Scalar operations with formulas") {
@@ -74,7 +74,7 @@ TEST_CASE("Scalar-vector operations") {
         auto result = 1.0f / (a + b);
         vector<float, 3> expected{1.0f/3.0f, 1.0f/5.0f, 1.0f/7.0f};
         
-        CHECK(approx_equal(vector<float, 3>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Mixed type scalar operations") {
@@ -103,7 +103,7 @@ TEST_CASE("Scalar-vector operations") {
         auto result = -16.0f / v;
         vector<float, 4> expected{16.0f, 8.0f, 4.0f, 2.0f};
         
-        CHECK(approx_equal(vector<float, 4>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
 }
 
@@ -111,13 +111,13 @@ TEST_CASE("Scalar-vector operations with different sizes") {
     SUBCASE("Size 2") {
         vector<float, 2> v{3.0f, 6.0f};
         auto result = 12.0f / v;
-        CHECK(approx_equal(vector<float, 2>(result), vector<float, 2>{4.0f, 2.0f}));
+        CHECK(approx_equal(result, vector<float, 2>{4.0f, 2.0f}));
     }
     
     SUBCASE("Size 5") {
         vector<float, 5> v{1.0f, 2.0f, 3.0f, 4.0f, 5.0f};
         auto result = 20.0f - v;
-        CHECK(approx_equal(vector<float, 5>(result), 
+        CHECK(approx_equal(result, 
                           vector<float, 5>{19.0f, 18.0f, 17.0f, 16.0f, 15.0f}));
     }
     
@@ -132,6 +132,6 @@ TEST_CASE("Scalar-vector operations with different sizes") {
         for (size_t i = 0; i < 8; ++i) {
             expected[i] = 1.0f / static_cast<float>(i + 1);
         }
-        CHECK(approx_equal(vector<float, 8>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
 }

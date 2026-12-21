@@ -15,7 +15,7 @@ TEST_CASE("Scalar-matrix operations") {
         auto result = 1.0f / m;
         matrix<float, 2, 2> expected{{0.5f, 0.25f}, {0.125f, 0.0625f}};
         
-        CHECK(approx_equal(matrix<float, 2, 2>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Scalar subtraction from matrix") {
@@ -25,7 +25,7 @@ TEST_CASE("Scalar-matrix operations") {
         auto result = 10.0f - m;
         matrix<float, 2, 3> expected{{9.0f, 8.0f, 7.0f}, {6.0f, 5.0f, 4.0f}};
         
-        CHECK(approx_equal(matrix<float, 2, 3>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Scalar power with matrix exponent") {
@@ -35,7 +35,7 @@ TEST_CASE("Scalar-matrix operations") {
         auto result = 2.0f ^ m;
         matrix<float, 2, 2> expected{{2.0f, 4.0f}, {8.0f, 16.0f}};
         
-        CHECK(approx_equal(matrix<float, 2, 2>(result), expected, 1e-5f));
+        CHECK(approx_equal(result, expected, 1e-5f));
     }
     
     SUBCASE("Reciprocal function for matrices") {
@@ -48,7 +48,7 @@ TEST_CASE("Scalar-matrix operations") {
                                     {0.2f, 0.1f, 0.05f},
                                     {0.04f, 0.02f, 0.01f}};
         
-        CHECK(approx_equal(matrix<float, 3, 3>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Element inverse for matrices") {
@@ -57,7 +57,7 @@ TEST_CASE("Scalar-matrix operations") {
         auto result = element_inverse(m);
         matrix<double, 2, 2> expected{{2.0, 4.0}, {8.0, 16.0}};
         
-        CHECK(approx_equal(matrix<double, 2, 2>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Chained scalar operations") {
@@ -80,7 +80,7 @@ TEST_CASE("Scalar-matrix operations") {
         matrix<float, 2, 2> expected{{1.0f/3.0f, 1.0f/5.0f}, 
                                     {1.0f/7.0f, 1.0f/9.0f}};
         
-        CHECK(approx_equal(matrix<float, 2, 2>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Non-square matrices") {
@@ -89,7 +89,7 @@ TEST_CASE("Scalar-matrix operations") {
         auto result = 12.0f - m;
         matrix<float, 3, 2> expected{{11.0f, 10.0f}, {9.0f, 8.0f}, {7.0f, 6.0f}};
         
-        CHECK(approx_equal(matrix<float, 3, 2>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Identity matrix operations") {
@@ -131,7 +131,7 @@ TEST_CASE("Scalar-matrix operations with different layouts") {
         matrix<float, 2, 3> expected{{6.0f, 5.0f, 4.0f}, 
                                     {3.0f, 2.0f, 1.0f}};
         
-        CHECK(approx_equal(matrix<float, 2, 3>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Column-major scalar operations") {
@@ -165,6 +165,6 @@ TEST_CASE("Scalar operations edge cases") {
         auto result = -12.0f / m;
         matrix<float, 2, 2> expected{{12.0f, 6.0f}, {4.0f, 3.0f}};
         
-        CHECK(approx_equal(matrix<float, 2, 2>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
 }

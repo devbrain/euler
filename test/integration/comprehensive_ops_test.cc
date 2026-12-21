@@ -20,9 +20,9 @@ TEST_CASE("Comprehensive integration test - Vector operations") {
         auto sum = v1 + v2;
         auto diff = v1 - v2;
         auto scaled = 2.0f * v1;
-        CHECK(approx_equal(vector<float, 2>(sum), vector<float, 2>{4, 4}));
-        CHECK(approx_equal(vector<float, 2>(diff), vector<float, 2>{2, 4}));
-        CHECK(approx_equal(vector<float, 2>(scaled), vector<float, 2>{6, 8}));
+        CHECK(approx_equal(sum, vector<float, 2>{4, 4}));
+        CHECK(approx_equal(diff, vector<float, 2>{2, 4}));
+        CHECK(approx_equal(scaled, vector<float, 2>{6, 8}));
         
         // Dot product
         CHECK(dot(v1, v2) == doctest::Approx(3));
@@ -33,13 +33,13 @@ TEST_CASE("Comprehensive integration test - Vector operations") {
         
         // Normalization
         auto normalized = normalize(v1);
-        CHECK(length(vector<float, 2>(normalized)) == doctest::Approx(1));
+        CHECK(length(normalized) == doctest::Approx(1));
         
         // Component-wise operations
         auto min_v = min(v1, v2);
         auto max_v = max(v1, v2);
-        CHECK(approx_equal(vector<float, 2>(min_v), vector<float, 2>{1, 0}));
-        CHECK(approx_equal(vector<float, 2>(max_v), vector<float, 2>{3, 4}));
+        CHECK(approx_equal(min_v, vector<float, 2>{1, 0}));
+        CHECK(approx_equal(max_v, vector<float, 2>{3, 4}));
         
         // Orthonormalization
         orthonormalize(v1, v2);
@@ -63,7 +63,7 @@ TEST_CASE("Comprehensive integration test - Vector operations") {
         vector<float, 3> incident{1, -1, 0};
         vector<float, 3> normal{0, 1, 0};
         auto reflected = reflect(incident, normal);
-        CHECK(length(vector<float, 3>(reflected)) == doctest::Approx(length(incident)));
+        CHECK(length(reflected) == doctest::Approx(length(incident)));
         
         // Projection
         auto proj = project(v1, v2);
@@ -115,21 +115,21 @@ TEST_CASE("Comprehensive integration test - Matrix operations") {
         auto diff = A - B;
         auto scaled = 2.0f * A;
         
-        CHECK(approx_equal(matrix<float, 2, 2>(sum), 
+        CHECK(approx_equal(sum, 
                           matrix<float, 2, 2>{{6, 8}, {10, 12}}));
-        CHECK(approx_equal(matrix<float, 2, 2>(diff), 
+        CHECK(approx_equal(diff, 
                           matrix<float, 2, 2>{{-4, -4}, {-4, -4}}));
-        CHECK(approx_equal(matrix<float, 2, 2>(scaled), 
+        CHECK(approx_equal(scaled, 
                           matrix<float, 2, 2>{{2, 4}, {6, 8}}));
         
         // Matrix multiplication
         auto mult = A * B;
-        CHECK(approx_equal(matrix<float, 2, 2>(mult), 
+        CHECK(approx_equal(mult, 
                           matrix<float, 2, 2>{{19, 22}, {43, 50}}));
         
         // Hadamard operations
         auto had = hadamard(A, B);
-        CHECK(approx_equal(matrix<float, 2, 2>(had), 
+        CHECK(approx_equal(had, 
                           matrix<float, 2, 2>{{5, 12}, {21, 32}}));
         
         // Transpose
@@ -190,7 +190,7 @@ TEST_CASE("Comprehensive integration test - Matrix operations") {
         
         // Matrix multiplication produces 2x2
         auto C = A * B;
-        CHECK(approx_equal(matrix<float, 2, 2>(C), 
+        CHECK(approx_equal(C, 
                           matrix<float, 2, 2>{{22, 28}, {49, 64}}));
         
         // Transpose
@@ -207,11 +207,11 @@ TEST_CASE("Comprehensive integration test - Matrix-Vector operations") {
         
         // Matrix * column vector
         auto result1 = A * v;
-        CHECK(approx_equal(vector<float, 2>(result1), vector<float, 2>{5, 11}));
+        CHECK(approx_equal(result1, vector<float, 2>{5, 11}));
         
         // Row vector * matrix
         auto result2 = rv * A;
-        CHECK(approx_equal(row_vector<float, 2>(result2), row_vector<float, 2>{7, 10}));
+        CHECK(approx_equal(result2, row_vector<float, 2>{7, 10}));
     }
     
     SUBCASE("3D matrix-vector multiplication") {
@@ -219,12 +219,12 @@ TEST_CASE("Comprehensive integration test - Matrix-Vector operations") {
         vector<float, 3> v{1, 0, 1};
         
         auto result = A * v;
-        CHECK(approx_equal(vector<float, 3>(result), vector<float, 3>{4, 10, 16}));
+        CHECK(approx_equal(result, vector<float, 3>{4, 10, 16}));
         
         // Using matrix as vector
         matrix<float, 3, 1> col_mat{{1}, {0}, {1}};
         auto result2 = A * col_mat;
-        CHECK(approx_equal(matrix<float, 3, 1>(result2), matrix<float, 3, 1>{{4}, {10}, {16}}));
+        CHECK(approx_equal(result2, matrix<float, 3, 1>{{4}, {10}, {16}}));
     }
     
     SUBCASE("Outer product") {
@@ -319,7 +319,7 @@ TEST_CASE("Comprehensive integration test - Mixed dimensions") {
         
         // Basic operations still work
         auto sum = v1 + v2;
-        CHECK(approx_equal(vector<float, 5>(sum), vector<float, 5>{6, 6, 6, 6, 6}));
+        CHECK(approx_equal(sum, vector<float, 5>{6, 6, 6, 6, 6}));
         CHECK(dot(v1, v2) == doctest::Approx(35));
         CHECK(length_squared(v1) == doctest::Approx(55));
     }
@@ -348,7 +348,7 @@ TEST_CASE("Comprehensive integration test - Edge cases") {
         
         vector<float, 3> v{1, 2, 3};
         auto result = zero_mat * v;
-        CHECK(approx_equal(vector<float, 3>(result), zero_vec));
+        CHECK(approx_equal(result, zero_vec));
     }
     
     SUBCASE("Identity operations") {
@@ -356,13 +356,13 @@ TEST_CASE("Comprehensive integration test - Edge cases") {
         vector<float, 3> v{1, 2, 3};
         
         auto result = I * v;
-        CHECK(approx_equal(vector<float, 3>(result), v));
+        CHECK(approx_equal(result, v));
         
         CHECK(determinant(I) == doctest::Approx(1));
         CHECK(trace(I) == doctest::Approx(3));
         
         auto I_inv = inverse(I);
-        CHECK(approx_equal(matrix<float, 3, 3>(I_inv), I));
+        CHECK(approx_equal(I_inv, I));
     }
     
     SUBCASE("Small matrices") {
@@ -389,7 +389,7 @@ TEST_CASE("Comprehensive integration test - Layout independence") {
         vector<float, 3> v{1, 0, 1};
         
         auto result = A * v;
-        CHECK(approx_equal(vector<float, 3>(result), vector<float, 3>{4, 10, 16}));
+        CHECK(approx_equal(result, vector<float, 3>{4, 10, 16}));
     }
     
     SUBCASE("Column-major operations") {
@@ -397,7 +397,7 @@ TEST_CASE("Comprehensive integration test - Layout independence") {
         vector<float, 3> v{1, 0, 1};
         
         auto result = A * v;
-        CHECK(approx_equal(vector<float, 3>(result), vector<float, 3>{4, 10, 16}));
+        CHECK(approx_equal(result, vector<float, 3>{4, 10, 16}));
     }
     
     SUBCASE("Mixed layout operations") {
@@ -405,7 +405,7 @@ TEST_CASE("Comprehensive integration test - Layout independence") {
         matrix<float, 2, 2, false> A_col{{1, 2}, {3, 4}};
         
         auto sum = A_row + A_col;
-        CHECK(approx_equal(matrix<float, 2, 2>(sum), 
+        CHECK(approx_equal(sum, 
                           matrix<float, 2, 2>{{2, 4}, {6, 8}}));
     }
 }

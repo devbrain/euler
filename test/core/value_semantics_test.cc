@@ -288,11 +288,12 @@ TEST_CASE("edge cases of the review") {
     }
 
     SUBCASE("approximate comparisons of unsigned and integer vectors") {
-        const vec2<unsigned> small(1, 1);
-        const vec2<unsigned> large(2, 2);
-        CHECK(approx_equal(small, large, 5u));
-        CHECK(approx_equal(large, small, 5u));
-        CHECK_FALSE(approx_equal(small, vec2<unsigned>(9, 1), 5u));
+        // (not "small" and "large": Windows headers define small as char)
+        const vec2<unsigned> lower(1, 1);
+        const vec2<unsigned> upper(2, 2);
+        CHECK(approx_equal(lower, upper, 5u));
+        CHECK(approx_equal(upper, lower, 5u));
+        CHECK_FALSE(approx_equal(lower, vec2<unsigned>(9, 1), 5u));
         CHECK(approx_zero(vec3<int>(0, 0, 0)));
         CHECK(approx_equal(mat2{{1, 2}, {3, 4}}, mat2{{1, 2}, {3, 4.0001f}}, 1e-3));
     }
