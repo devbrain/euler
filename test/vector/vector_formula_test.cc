@@ -2,15 +2,14 @@
 #include <euler/vector/vector.hh>
 #include <euler/vector/vector_ops.hh>
 
-TEST_CASE("euler::vector expression templates") {
+TEST_CASE("euler::vector formulas") {
     using namespace euler;
     
-    SUBCASE("basic expression template operations") {
+    SUBCASE("basic formula operations") {
         vector3 a(1, 2, 3);
         vector3 b(4, 5, 6);
         vector3 c(7, 8, 9);
         
-        // This should use expression templates to avoid temporaries
         vector3 result = a + b * 2.0f - c;
         
         CHECK(result.x() == doctest::Approx(1 + 4*2 - 7));  // 2
@@ -18,7 +17,7 @@ TEST_CASE("euler::vector expression templates") {
         CHECK(result.z() == doctest::Approx(3 + 6*2 - 9));  // 6
     }
     
-    SUBCASE("normalized expression") {
+    SUBCASE("normalized formula") {
         vector3 v(3, 4, 0);
         
         // Using unified normalize - returns expression
@@ -31,7 +30,7 @@ TEST_CASE("euler::vector expression templates") {
         CHECK(length(normalized) == doctest::Approx(1.0f));
     }
     
-    SUBCASE("cross product expression") {
+    SUBCASE("cross product formula") {
         vector3 a(1, 0, 0);
         vector3 b(0, 1, 0);
         
@@ -44,7 +43,7 @@ TEST_CASE("euler::vector expression templates") {
         CHECK(c.z() == doctest::Approx(1));
     }
     
-    SUBCASE("combined expressions") {
+    SUBCASE("combined formulas") {
         vector3 a(1, 0, 0);
         vector3 b(0, 1, 0);
         vector3 c(1, 1, 1);
@@ -53,7 +52,6 @@ TEST_CASE("euler::vector expression templates") {
         vector3 cross_result = cross(a, b);  // (0, 0, 1)
         vector3 normalized = cross_result.normalized();  // Still (0, 0, 1)
         
-        // Use expression templates for the arithmetic
         auto expr = normalized + c * 0.5f;
         vector3 result = expr;
         
@@ -62,7 +60,7 @@ TEST_CASE("euler::vector expression templates") {
         CHECK(result.z() == doctest::Approx(1.5f));   // 1 + 0.5
     }
     
-    SUBCASE("reflection expression") {
+    SUBCASE("reflection formula") {
         vector3 incident(1, -1, 0);
         vector3 normal(0, 1, 0);
         
@@ -75,7 +73,7 @@ TEST_CASE("euler::vector expression templates") {
         CHECK(reflected.z() == doctest::Approx(0));
     }
     
-    SUBCASE("lerp expression") {
+    SUBCASE("lerp formula") {
         vector3 start(0, 0, 0);
         vector3 end(10, 20, 30);
         
@@ -105,7 +103,7 @@ TEST_CASE("euler::vector expression templates") {
         CHECK(result.z() == doctest::Approx(1));
     }
     
-    SUBCASE("expression with dot product") {
+    SUBCASE("formula with dot product") {
         vector3 a(1, 2, 3);
         vector3 b(4, 5, 6);
         vector3 c(1, 1, 1);

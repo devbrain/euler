@@ -167,8 +167,8 @@ TEST_CASE("Complex hyperbolic functions") {
     }
 }
 
-TEST_CASE("Complex trigonometric with expression templates") {
-    SUBCASE("Complex expressions") {
+TEST_CASE("Complex trigonometric with formulas") {
+    SUBCASE("Complex formulas") {
         complexf z1(0.5f, 0.2f);
         complexf z2(0.3f, 0.4f);
         

@@ -15,24 +15,6 @@ concept arithmetic = std::integral<T> || std::floating_point<T>;
 template<typename T>
 concept scalar_type = std::is_arithmetic_v<T>;
 
-// Expression concepts
-template<typename T>
-concept vector_expression = requires(const T& t) {
-    typename T::value_type;
-    { t.eval_scalar(size_t{}) } -> std::convertible_to<typename T::value_type>;
-    { t.self() } -> std::convertible_to<const T&>;
-};
-
-template<typename T>
-concept matrix_expression = requires(const T& t) {
-    typename T::value_type;
-    { t.eval_scalar(size_t{}, size_t{}) } -> std::convertible_to<typename T::value_type>;
-    { t.self() } -> std::convertible_to<const T&>;
-};
-
-template<typename T>
-concept any_expression = vector_expression<T> || matrix_expression<T>;
-
 // Matrix and vector type concepts
 template<typename T>
 concept matrix_type = is_matrix_v<T>;

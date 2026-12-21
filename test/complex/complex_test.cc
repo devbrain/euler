@@ -6,6 +6,7 @@
 #include <doctest/doctest.h>
 #include <cmath>
 #include <complex>
+#include <type_traits>
 
 using namespace euler;
 using namespace euler::literals;
@@ -395,5 +396,40 @@ TEST_CASE("Complex trigonometric integration") {
         
         CHECK(approx_equal(result.real(), 0.0f, 1e-6f));
         CHECK(approx_equal(result.imag(), 1.0f, 1e-6f));
+    }
+}
+TEST_CASE("Complex functions over vectors and matrices of complex numbers") {
+    using namespace euler;
+    const vector<complex<float>, 2> v{complex<float>(3, 4), complex<float>(0, 1)};
+    matrix<complex<float>, 1, 2, false> m;
+    m(0, 0) = complex<float>(3, 4);
+    m(0, 1) = complex<float>(1, -1);
+
+    SUBCASE("vectors") {
+        const auto magnitudes = abs(v);
+        static_assert(std::is_same_v<std::remove_cv_t<decltype(magnitudes)>, vector<float, 2>>);
+        CHECK(magnitudes[0] == doctest::Approx(5.0f));
+        CHECK(magnitudes[1] == doctest::Approx(1.0f));
+        CHECK(norm(v)[0] == doctest::Approx(25.0f));
+        CHECK(real(v)[0] == 3.0f);
+        CHECK(imag(v)[1] == 1.0f);
+        CHECK(conj(v)[0].imag() == -4.0f);
+        CHECK(conj(v)[1].real() == 0.0f);
+
+        const auto phases = arg(v);
+        static_assert(std::is_same_v<std::remove_cv_t<decltype(phases)>, vector<radian<float>, 2>>);
+        CHECK(phases[1].value() == doctest::Approx(constants<float>::pi / 2));
+    }
+
+    SUBCASE("matrices keep their layout") {
+        const auto squared = norm(m);
+        static_assert(std::is_same_v<std::remove_cv_t<decltype(squared)>, matrix<float, 1, 2, false>>);
+        CHECK(squared(0, 0) == doctest::Approx(25.0f));
+        CHECK(squared(0, 1) == doctest::Approx(2.0f));
+        CHECK(real(m)(0, 1) == 1.0f);
+        CHECK(imag(m)(0, 1) == -1.0f);
+        CHECK(abs(m)(0, 0) == doctest::Approx(5.0f));
+        CHECK(conj(m)(0, 1).imag() == 1.0f);
+        CHECK(arg(m)(0, 1).value() == doctest::Approx(-constants<float>::pi / 4));
     }
 }

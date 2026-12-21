@@ -168,10 +168,10 @@ TEST_CASE("euler::matrix element access") {
     }
 }
 
-TEST_CASE("euler::matrix expression templates") {
+TEST_CASE("euler::matrix arithmetic") {
     using namespace euler;
     
-    SUBCASE("assignment from expression") {
+    SUBCASE("assignment from a sum") {
         matrix<float, 2, 2> a{{1.0f, 2.0f}, {3.0f, 4.0f}};
         matrix<float, 2, 2> b{{5.0f, 6.0f}, {7.0f, 8.0f}};
         
@@ -192,16 +192,29 @@ TEST_CASE("euler::matrix expression templates") {
         CHECK(result(1, 1) == 14.0f);
     }
     
-    SUBCASE("complex expressions") {
+    SUBCASE("a formula") {
         matrix<float, 2, 2> a{{1.0f, 2.0f}, {3.0f, 4.0f}};
         matrix<float, 2, 2> b{{2.0f, 3.0f}, {4.0f, 5.0f}};
         matrix<float, 2, 2> c{{1.0f, 1.0f}, {1.0f, 1.0f}};
         
+        // a + b = [3 5; 7 9]; times c, the matrix product, sums each row
         matrix<float, 2, 2> result = (a + b) * c - 2.0f;
-        CHECK(result(0, 0) == 1.0f);   // (1+2)*1 - 2 = 1
-        CHECK(result(0, 1) == 3.0f);   // (2+3)*1 - 2 = 3
-        CHECK(result(1, 0) == 5.0f);   // (3+4)*1 - 2 = 5
-        CHECK(result(1, 1) == 7.0f);   // (4+5)*1 - 2 = 7
+        CHECK(result(0, 0) == 6.0f);   // 3+5 - 2
+        CHECK(result(0, 1) == 6.0f);
+        CHECK(result(1, 0) == 14.0f);  // 7+9 - 2
+        CHECK(result(1, 1) == 14.0f);
+    }
+    
+    SUBCASE("matrix times matrix is the product with only matrix.hh included") {
+        // The expression templates made this element-wise unless matrix_expr.hh was included too
+        matrix<float, 2, 2> a{{1.0f, 2.0f}, {3.0f, 4.0f}};
+        matrix<float, 2, 2> c{{1.0f, 1.0f}, {1.0f, 1.0f}};
+        
+        matrix<float, 2, 2> result = a * c;
+        CHECK(result(0, 0) == 3.0f);
+        CHECK(result(0, 1) == 3.0f);
+        CHECK(result(1, 0) == 7.0f);
+        CHECK(result(1, 1) == 7.0f);
     }
 }
 

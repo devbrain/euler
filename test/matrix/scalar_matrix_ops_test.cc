@@ -71,7 +71,7 @@ TEST_CASE("Scalar-matrix operations") {
         CHECK(approx_equal(actual, expected));
     }
     
-    SUBCASE("Scalar operations with matrix expressions") {
+    SUBCASE("Scalar operations with matrix formulas") {
         matrix<float, 2, 2> A{{1.0f, 2.0f}, {3.0f, 4.0f}};
         matrix<float, 2, 2> B{{2.0f, 3.0f}, {4.0f, 5.0f}};
         

@@ -47,7 +47,6 @@ public:
     using const_reference = const T&;  ///< Const reference to component
     
     static constexpr size_t size = N;  ///< Number of components
-    static constexpr size_t static_size = N;  ///< Size for expression templates
     
     // Inherit constructors
     using base_type::base_type;
@@ -153,7 +152,7 @@ public:
     }
     
     T length() const {
-        return std::sqrt(length_squared());
+        return detail::to<T>(std::sqrt(length_squared()));
     }
     
     T magnitude() const { return length(); }
@@ -221,16 +220,18 @@ public:
     using const_reference = const T&;
     
     static constexpr size_t size = N;
-    static constexpr size_t static_size = N;
 
     // Inherit constructors
     using base_type::base_type;
 
     // Default constructor
     column_vector() = default;
+
+    // From the N x 1 matrix it is, e.g. the result of a product
+    constexpr column_vector(const base_type& m) noexcept : base_type(m) {}
     
-    // Conversion from row vector
-    explicit constexpr column_vector(const matrix<T, 1, N>& row_vec) noexcept {
+    // Conversion from row vector (for N == 1 it is the copy from base_type above)
+    explicit constexpr column_vector(const matrix<T, 1, N>& row_vec) noexcept requires (N != 1) {
         for (size_t i = 0; i < N; ++i) {
             (*this)[i] = row_vec[i];
         }
@@ -264,13 +265,15 @@ public:
     using const_reference = const T&;
 
     static constexpr size_t size = N;
-    static constexpr size_t static_size = N;
 
     // Inherit constructors
     using base_type::base_type;
 
     // Default constructor
     row_vector() = default;
+
+    // From the 1 x N matrix it is, e.g. the result of a product
+    constexpr row_vector(const base_type& m) noexcept : base_type(m) {}
     
     // Variadic constructor
     template<typename... Args, 
@@ -283,8 +286,8 @@ public:
         }
     }
     
-    // Conversion from column vector
-    explicit constexpr row_vector(const matrix<T, N, 1>& col_vec) noexcept {
+    // Conversion from column vector (for N == 1 it is the copy from base_type above)
+    explicit constexpr row_vector(const matrix<T, N, 1>& col_vec) noexcept requires (N != 1) {
         for (size_t i = 0; i < N; ++i) {
             (*this)[i] = col_vec[i];
         }

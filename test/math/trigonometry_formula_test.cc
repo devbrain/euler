@@ -7,19 +7,18 @@
 using namespace euler;
 using namespace euler::literals;
 
-TEST_CASE("Trigonometric expression templates") {
-    SUBCASE("Basic expression template operations") {
+TEST_CASE("Trigonometric formulas") {
+    SUBCASE("Basic formula operations") {
         vec3f v1(0.0f, constants<float>::pi / 4, constants<float>::pi / 2);
         vec3f v2(constants<float>::pi / 2, constants<float>::pi / 4, 0.0f);
         
-        // Create expression without immediate evaluation
+        // A formula
         auto expr = sin(v1 + v2);
         
-        // Check that it's an expression type, not a vector
-        static_assert(!std::is_same_v<decltype(expr), vec3f>, 
-                      "sin(v1 + v2) should return an expression, not a vector");
+        // The formula is computed at once
+        static_assert(std::is_same_v<decltype(expr), vec3f>,
+                      "A formula gives a value");
         
-        // Evaluate the expression
         vec3f result = expr;
         
         // Verify results
@@ -28,19 +27,18 @@ TEST_CASE("Trigonometric expression templates") {
         }
     }
     
-    SUBCASE("Complex expression templates") {
+    SUBCASE("Complex formulas") {
         vec3f angles(0.0f, constants<float>::pi / 6, constants<float>::pi / 3);
         
-        // Store intermediate results to avoid dangling references
         vec3f sin_angles = sin(angles);
         vec3f cos_angles = cos(angles);
         
         // Complex expression with multiple operations
         auto expr = sin_angles * 2.0f + cos_angles * 3.0f;
         
-        // Verify it's still an expression
-        static_assert(!std::is_same_v<decltype(expr), vec3f>, 
-                      "Complex expression should not evaluate immediately");
+        // The formula is computed at once
+        static_assert(std::is_same_v<decltype(expr), vec3f>,
+                      "A formula gives a value");
         
         // Evaluate
         vec3f result = expr;
@@ -54,7 +52,7 @@ TEST_CASE("Trigonometric expression templates") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Nested trigonometric expressions") {
+    SUBCASE("Nested trigonometric formulas") {
         vec3f v(0.5f, 1.0f, 1.5f);
         
         // Nested operations
@@ -69,11 +67,10 @@ TEST_CASE("Trigonometric expression templates") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Mixed trigonometric and algebraic expressions") {
+    SUBCASE("Mixed trigonometric and algebraic formulas") {
         vec3f a(1.0f, 2.0f, 3.0f);
         vec3f b(0.5f, 0.5f, 0.5f);
         
-        // Store intermediate results to avoid dangling references
         vec3f sin_a = sin(a);
         vec3f cos_a = cos(a);
         vec3f sin_b = sin(b);
@@ -90,18 +87,17 @@ TEST_CASE("Trigonometric expression templates") {
         CHECK(approx_equal(result1, result2, 1e-5f));
     }
     
-    SUBCASE("Expression templates with angle types") {
+    SUBCASE("Formulas with angle types") {
         vector<degree<float>, 3> angles;
         angles[0] = 30.0_deg;
         angles[1] = 45.0_deg;
         angles[2] = 60.0_deg;
         vec3f radians(constants<float>::pi / 6, constants<float>::pi / 4, constants<float>::pi / 3);
         
-        // Store intermediate results to avoid dangling references
         vec3f sin_angles = sin(angles);
         vec3f cos_radians = cos(radians);
         
-        // Create expression from angle vector
+        // A formula of an angle vector
         auto expr = sin_angles + cos_radians;
         vec3f result = expr;
         
@@ -114,10 +110,9 @@ TEST_CASE("Trigonometric expression templates") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Hyperbolic expression templates") {
+    SUBCASE("Hyperbolic formulas") {
         vec3f v(0.0f, 0.5f, 1.0f);
         
-        // Store intermediate results to avoid dangling references
         vec3f sinh_v = sinh(v);
         vec3f cosh_v = cosh(v);
         
@@ -129,11 +124,10 @@ TEST_CASE("Trigonometric expression templates") {
         CHECK(approx_equal(result, expected, 1e-5f));
     }
     
-    SUBCASE("Expression template with other vector operations") {
+    SUBCASE("Formula with other vector operations") {
         vec3f v1(1.0f, 2.0f, 3.0f);
         vec3f v2(0.5f, 0.5f, 0.5f);
         
-        // Store scalar temporaries to avoid dangling references
         float len_v2 = length(v2);
         float dot_v1_v2 = dot(v1, v2);
         vec3f sin_v1 = sin(v1);
@@ -152,26 +146,23 @@ TEST_CASE("Trigonometric expression templates") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Expression templates avoid intermediate allocations") {
-        // This test verifies that expression templates work correctly
-        // by checking that complex expressions produce correct results
+    SUBCASE("A formula over trigonometric results") {
+        // A formula over trigonometric results
         // Note: avoid angles that result in tan(pi/2) which is undefined
         vec4f angles(0.0f, constants<float>::pi / 4, constants<float>::pi / 3, constants<float>::pi / 6);
         
-        // Store intermediate results to avoid dangling references
         vec4f sin_angles = sin(angles);
         vec4f cos_angles = cos(angles);
         vec4f half_angles = angles / 2.0f;
         vec4f tan_half_angles = tan(half_angles);
         
-        // Complex expression that would require multiple temporaries without expression templates
+        // A formula
         auto expr = sin_angles * cos_angles * 2.0f + tan_half_angles;
         
-        // The expression should not have evaluated yet
-        static_assert(!std::is_same_v<decltype(expr), vec4f>, 
-                      "Expression should be lazy");
+        // The formula is computed at once
+        static_assert(std::is_same_v<decltype(expr), vec4f>,
+                      "A formula gives a value");
         
-        // Now evaluate
         vec4f result = expr;
         
         // Verify each component
@@ -183,9 +174,8 @@ TEST_CASE("Trigonometric expression templates") {
     }
 }
 
-TEST_CASE("Performance characteristics of expression templates") {
-    SUBCASE("Single pass evaluation") {
-        // Expression templates should evaluate in a single pass
+TEST_CASE("Trigonometric formulas over many vectors") {
+    SUBCASE("Many vectors") {
         const size_t N = 100;
         std::vector<vec3f> angles(N);
         
@@ -197,7 +187,6 @@ TEST_CASE("Performance characteristics of expression templates") {
         // Process all vectors with a complex expression
         std::vector<vec3f> results(N);
         for (size_t i = 0; i < N; ++i) {
-            // Store intermediate results to avoid dangling references
             vec3f sin_angle = sin(angles[i]);
             vec3f angles_3 = angles[i] * 3.0f;
             vec3f cos_angles_3 = cos(angles_3);

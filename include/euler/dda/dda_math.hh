@@ -10,7 +10,6 @@
 #include <euler/coordinates/point2.hh>
 #include <euler/vector/vector.hh>
 #include <euler/vector/vector_ops.hh>
-#include <euler/core/expression.hh>
 
 namespace euler::dda {
 
@@ -58,44 +57,6 @@ inline T cross_2d(const vec2<T>& a, const vec2<T>& b) {
 template<typename T>
 inline T cross_2d(const point2<T>& a, const point2<T>& b) {
     return a.x * b.y - a.y * b.x;
-}
-
-// Handle expression templates by evaluating them first
-template<typename E1, typename E2, typename T = typename E1::value_type>
-inline auto cross_2d(const expression<E1, T>& a, const expression<E2, T>& b) 
-    -> std::enable_if_t<E1::static_rows == 2 && E2::static_rows == 2, T> {
-    auto av = a.eval();
-    auto bv = b.eval();
-    return av[0] * bv[1] - av[1] * bv[0];
-}
-
-// Mixed cases with expression templates
-template<typename E, typename T>
-inline auto cross_2d(const expression<E, T>& a, const vec2<T>& b) 
-    -> std::enable_if_t<E::static_rows == 2, T> {
-    auto av = a.eval();
-    return av[0] * b[1] - av[1] * b[0];
-}
-
-template<typename E, typename T>
-inline auto cross_2d(const vec2<T>& a, const expression<E, T>& b)
-    -> std::enable_if_t<E::static_rows == 2, T> {
-    auto bv = b.eval();
-    return a[0] * bv[1] - a[1] * bv[0];
-}
-
-template<typename E, typename T>
-inline auto cross_2d(const expression<E, T>& a, const point2<T>& b)
-    -> std::enable_if_t<E::static_rows == 2, T> {
-    auto av = a.eval();
-    return av[0] * b.y - av[1] * b.x;
-}
-
-template<typename E, typename T>
-inline auto cross_2d(const point2<T>& a, const expression<E, T>& b)
-    -> std::enable_if_t<E::static_rows == 2, T> {
-    auto bv = b.eval();
-    return a.x * bv[1] - a.y * bv[0];
 }
 
 // Perpendicular vector (rotate 90 degrees counter-clockwise)

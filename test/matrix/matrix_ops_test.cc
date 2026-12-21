@@ -237,3 +237,24 @@ TEST_CASE("Matrix Additional Operations") {
         CHECK(a3(1,1) == doctest::Approx(1));
     }
 }
+
+TEST_CASE("euler::pow of a matrix to a negative power is its inverse to that power") {
+    using namespace euler;
+    const matrix<float, 2, 2> m{{2, 0}, {0, 4}};
+    const matrix<float, 2, 2> p = pow(m, -2);
+    CHECK(p(0, 0) == doctest::Approx(0.25f));
+    CHECK(p(1, 1) == doctest::Approx(0.0625f));
+    CHECK(p(0, 1) == 0.0f);
+
+    const matrix<float, 2, 2, false> r{{2, 0}, {0, 4}};
+    CHECK(pow(r, -1)(1, 1) == doctest::Approx(0.25f));
+    CHECK(pow(r, 0)(0, 0) == 1.0f);
+}
+
+TEST_CASE("euler::pow of a matrix of any square size") {
+    using namespace euler;
+    const auto m = matrix<float, 5, 5>::identity() * 2.0f;
+    CHECK(pow(m, 3)(4, 4) == 8.0f);
+    CHECK(pow(m, 3)(0, 4) == 0.0f);
+    CHECK(pow(matrix<float, 1, 1>{{3.0f}}, 2)(0, 0) == 9.0f);
+}

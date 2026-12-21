@@ -61,7 +61,7 @@ TEST_CASE("Trigonometric functions") {
             CHECK(approx_equal(result(1, 1), -1.0f));
         }
         
-        SUBCASE("expression templates") {
+        SUBCASE("formulas") {
             vec3f v1(0.0f, 0.5f, 1.0f);
             vec3f v2(1.0f, 0.5f, 0.0f);
             
@@ -237,7 +237,7 @@ TEST_CASE("Hyperbolic functions") {
             CHECK(approx_equal(result[2], -std::sinh(1.0f)));
         }
         
-        SUBCASE("expression templates") {
+        SUBCASE("formulas") {
             vec3f v(0.5f, 1.0f, 1.5f);
             auto expr = sinh(2.0f * v);
             vec3f result = expr;

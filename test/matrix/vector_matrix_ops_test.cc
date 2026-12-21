@@ -1,25 +1,23 @@
 #include <euler/matrix/matrix.hh>
 #include <euler/matrix/matrix_ops.hh>
-#include <euler/matrix/matrix_expr.hh>
 #include <euler/vector/vector.hh>
 #include <euler/core/approx_equal.hh>
 #include <doctest/doctest.h>
 
 using namespace euler;
 
-TEST_CASE("Vector-Matrix operations with lazy evaluation") {
+TEST_CASE("Vector-Matrix operations") {
     SUBCASE("Matrix * Vector (column vector result)") {
         matrix<float, 3, 3> A{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
         vector<float, 3> v{1, 2, 3};
         
-        // Test lazy evaluation
+        // The product
         auto expr = A * v;
         
-        // Verify it's an expression, not evaluated yet
-        CHECK(is_matrix_expression_v<decltype(expr)>);
-        CHECK(!is_matrix_v<decltype(expr)>);
+        // The product is a value
+        CHECK(matrix_like<decltype(expr)>);
         
-        // Force evaluation
+        // Assign to a declared type
         vector<float, 3> result = expr;
         
         // Expected: [1*1+2*2+3*3, 4*1+5*2+6*3, 7*1+8*2+9*3] = [14, 32, 50]
@@ -27,7 +25,7 @@ TEST_CASE("Vector-Matrix operations with lazy evaluation") {
         CHECK(result[1] == doctest::Approx(32));
         CHECK(result[2] == doctest::Approx(50));
         
-        // Test with matrix expression
+        // Test with a scaled matrix
         auto expr2 = (2.0f * A) * v;
         vector<float, 3> result2 = expr2;
         CHECK(result2[0] == doctest::Approx(28));
@@ -39,14 +37,13 @@ TEST_CASE("Vector-Matrix operations with lazy evaluation") {
         row_vector<float, 3> v{1, 2, 3};
         matrix<float, 3, 3> A{{1, 4, 7}, {2, 5, 8}, {3, 6, 9}};
         
-        // Test lazy evaluation
+        // The product
         auto expr = v * A;
         
-        // Verify it's an expression
-        CHECK(is_matrix_expression_v<decltype(expr)>);
-        CHECK(!is_matrix_v<decltype(expr)>);
+        // The product is a value
+        CHECK(matrix_like<decltype(expr)>);
         
-        // Force evaluation
+        // Assign to a declared type
         row_vector<float, 3> result = expr;
         
         // Expected: [1*1+2*2+3*3, 1*4+2*5+3*6, 1*7+2*8+3*9] = [14, 32, 50]
@@ -63,10 +60,10 @@ TEST_CASE("Vector-Matrix operations with lazy evaluation") {
         // Chain: A * B * v
         auto expr = A * B * v;
         
-        // Verify it's still an expression
-        CHECK(is_matrix_expression_v<decltype(expr)>);
+        // The product is a value
+        CHECK(matrix_like<decltype(expr)>);
         
-        // Force evaluation
+        // Assign to a declared type
         vector<float, 2> result = expr;
         
         // Compute expected value step by step
@@ -76,7 +73,7 @@ TEST_CASE("Vector-Matrix operations with lazy evaluation") {
         CHECK(result[1] == doctest::Approx(177));
     }
     
-    SUBCASE("Mixed matrix-vector expressions") {
+    SUBCASE("Mixed matrix-vector formulas") {
         matrix<float, 3, 3> A{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
         vector<float, 3> v1{1, 0, 0};
         vector<float, 3> v2{0, 1, 0};
@@ -84,7 +81,7 @@ TEST_CASE("Vector-Matrix operations with lazy evaluation") {
         // (A * v1) + (A * v2)
         auto expr = A * v1 + A * v2;
         
-        // Force evaluation
+        // Assign to a declared type
         vector<float, 3> result = expr;
         
         // A * v1 = [1, 4, 7], A * v2 = [2, 5, 8]
@@ -94,16 +91,16 @@ TEST_CASE("Vector-Matrix operations with lazy evaluation") {
         CHECK(result[2] == doctest::Approx(15));
     }
     
-    SUBCASE("Vector expression as input") {
+    SUBCASE("A vector sum as input") {
         matrix<float, 3, 3> A{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
         vector<float, 3> v1{1, 2, 3};
         vector<float, 3> v2{4, 5, 6};
         
         // A * (v1 + v2)
-        auto vec_expr = v1 + v2;  // Vector expression
+        auto vec_expr = v1 + v2;
         auto result_expr = A * vec_expr;
         
-        // Force evaluation
+        // Assign to a declared type
         vector<float, 3> result = result_expr;
         
         // v1 + v2 = [5, 7, 9]
@@ -113,16 +110,16 @@ TEST_CASE("Vector-Matrix operations with lazy evaluation") {
         CHECK(result[2] == doctest::Approx(172));
     }
     
-    SUBCASE("Matrix expression as input") {
+    SUBCASE("A matrix sum as input") {
         matrix<float, 3, 3> A{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
         matrix<float, 3, 3> B{{2, 0, 0}, {0, 2, 0}, {0, 0, 2}};
         vector<float, 3> v{1, 2, 3};
         
         // (A + B) * v
-        auto mat_expr = A + B;  // Matrix expression
+        auto mat_expr = A + B;
         auto result_expr = mat_expr * v;
         
-        // Force evaluation
+        // Assign to a declared type
         vector<float, 3> result = result_expr;
         
         // A + B = [[3, 2, 3], [4, 7, 6], [7, 8, 11]]

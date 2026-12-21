@@ -27,11 +27,12 @@ TEST_CASE("euler::matrix_view as vector") {
         CHECK(col_view[2] == 8.0f);
         CHECK(col_view[3] == 11.0f);
         
-        // Vector operations on the view
-        float len_sq = col_view.length_squared();
+        // A view has no arithmetic: copy it out to compute with it
+        const vector<float, 4> column(col_view);
+        float len_sq = length_squared(column);
         CHECK(len_sq == doctest::Approx(214.0f)); // 2^2 + 5^2 + 8^2 + 11^2 = 4 + 25 + 64 + 121
         
-        float len = col_view.length();
+        float len = length(column);
         CHECK(len == doctest::Approx(std::sqrt(214.0f)));
     }
     
@@ -76,7 +77,7 @@ TEST_CASE("euler::matrix_view as vector") {
         CHECK(diag_view[3] == 16.0f);
     }
     
-    SUBCASE("dot product with matrix views") {
+    SUBCASE("dot product of views copied out") {
         matrix<float, 3, 3> m{
             {1.0f, 2.0f, 3.0f},
             {4.0f, 5.0f, 6.0f},
@@ -87,19 +88,19 @@ TEST_CASE("euler::matrix_view as vector") {
         auto col1 = m.col(1);  // [2, 5, 8]
         
         // Dot product between two column views
-        float d1 = dot(col0, col1);
+        float d1 = dot(vector3(col0), vector3(col1));
         CHECK(d1 == doctest::Approx(78.0f)); // 1*2 + 4*5 + 7*8
         
         // Dot product with a regular vector
         vector3 v(1.0f, 1.0f, 1.0f);
-        float d2 = dot(col0, v);
+        float d2 = dot(vector3(col0), v);
         CHECK(d2 == doctest::Approx(12.0f)); // 1*1 + 4*1 + 7*1
         
         // Row views
         auto row0 = m.row(0);  // [1, 2, 3]
         auto row1 = m.row(1);  // [4, 5, 6]
         
-        float d3 = dot(row0, row1);
+        float d3 = dot(vector3(row0), vector3(row1));
         CHECK(d3 == doctest::Approx(32.0f)); // 1*4 + 2*5 + 3*6
     }
     
@@ -121,7 +122,7 @@ TEST_CASE("euler::matrix_view as vector") {
         auto col = m1.col(1);   // [2, 5, 8, 11]
         auto row = m2.row(1);   // [2, 5, 8, 11]
         
-        float d = dot(col, row);
+        float d = dot(vector<float, 4>(col), vector<float, 4>(row));
         CHECK(d == doctest::Approx(214.0f)); // 2^2 + 5^2 + 8^2 + 11^2 = 4 + 25 + 64 + 121
     }
     

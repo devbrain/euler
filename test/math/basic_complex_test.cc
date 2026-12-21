@@ -170,8 +170,8 @@ TEST_CASE("Complex math functions - Logarithm") {
     }
 }
 
-TEST_CASE("Complex math functions with expressions") {
-    SUBCASE("Complex expressions") {
+TEST_CASE("Complex math functions with formulas") {
+    SUBCASE("Complex formulas") {
         complexf z1(1.0f, 2.0f);
         complexf z2(3.0f, -1.0f);
         

@@ -1,6 +1,5 @@
 #include <euler/matrix/matrix.hh>
 #include <euler/matrix/matrix_ops.hh>
-#include <euler/matrix/matrix_expr.hh>
 #include <euler/core/approx_equal.hh>
 #include <doctest/doctest.h>
 
@@ -36,29 +35,10 @@ TEST_CASE("Transpose multiplication property investigation") {
         auto M1M2_T = transpose(M1M2);
         auto M2T_M1T = transpose(M2) * transpose(M1);
         
-        // Force evaluation to concrete matrices
+        // Assign to declared types
         matrix<float, 4, 2> m1m2_t_concrete = M1M2_T;
         matrix<float, 4, 2> m2t_m1t_concrete = M2T_M1T;
         
         CHECK(approx_equal(m1m2_t_concrete, m2t_m1t_concrete));
-    }
-    
-    SUBCASE("Test with expression chain") {
-        matrix<float, 2, 3> M1{{1, 2, 3}, {4, 5, 6}};
-        matrix<float, 3, 4> M2{{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}};
-        
-        // Test if the issue is with expression evaluation
-        auto M1M2_expr = M1 * M2;  // This is an expression
-        auto M1M2_T_expr = transpose(M1M2_expr);  // Transpose of expression
-        
-        auto M2T_expr = transpose(M2);
-        auto M1T_expr = transpose(M1);
-        auto M2T_M1T_expr = M2T_expr * M1T_expr;
-        
-        // Force evaluation
-        matrix<float, 4, 2> result1 = M1M2_T_expr;
-        matrix<float, 4, 2> result2 = M2T_M1T_expr;
-        
-        CHECK(approx_equal(result1, result2));
     }
 }

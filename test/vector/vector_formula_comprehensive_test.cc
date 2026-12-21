@@ -1,7 +1,6 @@
 #include <doctest/doctest.h>
 #include <euler/vector/vector.hh>
 #include <euler/vector/vector_ops.hh>
-#include <euler/vector/vector_expr.hh>
 #include <euler/core/simd.hh>
 #include <algorithm>
 #include <numeric>
@@ -10,7 +9,7 @@
 // Helper to check if two vectors are approximately equal
 template<typename Vec>
 bool vec_approx_equal(const Vec& a, const Vec& b, typename Vec::value_type eps = static_cast<typename Vec::value_type>(1e-6)) {
-    constexpr size_t N = euler::vector_size_helper<Vec>::value;
+    constexpr size_t N = Vec::size;
     for (size_t i = 0; i < N; ++i) {
         if (std::abs(a[i] - b[i]) > eps) {
             return false;
@@ -30,10 +29,10 @@ bool vec_approx_equal(const Vec& a, const Vec& b, typename Vec::value_type eps =
         test_impl(false); \
     }
 
-TEST_CASE("euler::vector comprehensive expression template tests") {
+TEST_CASE("euler::vector comprehensive formula tests") {
     using namespace euler;
     
-    SUBCASE("basic arithmetic expressions") {
+    SUBCASE("basic arithmetic formulas") {
         auto test_impl = [](bool) {
             // Test vectors of different sizes
             {
@@ -86,7 +85,7 @@ TEST_CASE("euler::vector comprehensive expression template tests") {
         TEST_WITH_AND_WITHOUT_SIMD("basic arithmetic expressions")
     }
     
-    SUBCASE("vector-specific expression templates") {
+    SUBCASE("vector-specific formulas") {
         auto test_impl = [](bool) {
             vec3f a(3.0f, 4.0f, 0.0f);
             vec3f b(0.0f, 0.0f, 1.0f);
@@ -129,7 +128,7 @@ TEST_CASE("euler::vector comprehensive expression template tests") {
         TEST_WITH_AND_WITHOUT_SIMD("vector-specific expression templates")
     }
     
-    SUBCASE("combined expressions") {
+    SUBCASE("combined formulas") {
         auto test_impl = [](bool) {
             vec3f a(1.0f, 0.0f, 0.0f);
             vec3f b(0.0f, 1.0f, 0.0f);
@@ -176,7 +175,7 @@ TEST_CASE("euler::vector comprehensive expression template tests") {
         
 
     
-    SUBCASE("expression with different vector types") {
+    SUBCASE("formula with different vector types") {
         auto test_impl = [](bool) {
             // Test with column vectors
             {
@@ -214,15 +213,14 @@ TEST_CASE("euler::vector comprehensive expression template tests") {
         TEST_WITH_AND_WITHOUT_SIMD("expression with different vector types")
     }
     
-    SUBCASE("expression templates with immediate operations") {
+    SUBCASE("formulas with dot products") {
         auto test_impl = [](bool) {
             vec3f a(3.0f, 4.0f, 0.0f);
             vec3f b(1.0f, 0.0f, 0.0f);
             vec3f c(0.0f, 1.0f, 0.0f);
             
-            // Mix of lazy and immediate operations
+            // Formulas with dot products
             {
-                // dot is immediate, but used in expression
                 auto expr = b * dot(a, b) + c * dot(a, c);
                 vec3f result = expr;
                 
@@ -268,7 +266,7 @@ TEST_CASE("euler::vector comprehensive expression template tests") {
                 vectors_c.emplace_back(fi*3, fi*3+1, fi*3+2, fi*3+3);
             }
             
-            // Process all vectors with expression templates
+            // Process all vectors
             std::vector<vec4f> results;
             results.reserve(N);
             
@@ -352,17 +350,17 @@ TEST_CASE("euler::vector comprehensive expression template tests") {
     }
 }
 
-TEST_CASE("euler::vector expression performance characteristics") {
+TEST_CASE("euler::vector formulas reused and nested") {
     using namespace euler;
     
-    SUBCASE("expression reuse") {
+    SUBCASE("formula reuse") {
         vec3f a(1.0f, 2.0f, 3.0f);
         vec3f b(4.0f, 5.0f, 6.0f);
         
-        // Create expression once
+        // Compute once
         auto expr = a + b * 2.0f;
         
-        // Evaluate multiple times
+        // Copy it twice
         vec3f result1 = expr;
         vec3f result2 = expr;
         
@@ -370,7 +368,7 @@ TEST_CASE("euler::vector expression performance characteristics") {
         CHECK(vec_approx_equal(result1, vec3f(9.0f, 12.0f, 15.0f)));
     }
     
-    SUBCASE("nested expression depth") {
+    SUBCASE("nested formula depth") {
         vec3f v(1.0f, 2.0f, 3.0f);
         
         // Deep nesting of expressions

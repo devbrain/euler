@@ -2,6 +2,7 @@
 
 #include <euler/core/traits.hh>
 #include <euler/core/types.hh>
+#include <euler/matrix/matrix.hh>
 #include <type_traits>
 #include <cmath>
 
@@ -13,18 +14,9 @@ template<typename T, size_t Rows, size_t Cols, bool RowMajor> class matrix;
 template<typename T, typename Unit> class angle;
 template<typename T> class complex;
 
-// Helper to check if a matrix expression is vector-like (1xN or Nx1)
+// A vector, or a matrix of one row or one column
 template<typename T>
-constexpr bool is_vector_like_matrix() {
-    if constexpr (is_matrix_expression_v<T>) {
-        return expression_traits<T>::rows == 1 || expression_traits<T>::cols == 1;
-    }
-    return false;
-}
-
-// Combined check for vector or vector-like matrix expression
-template<typename T>
-constexpr bool is_vector_or_vector_like_v = is_vector_v<T> || is_vector_like_matrix<T>();
+constexpr bool is_vector_or_vector_like_v = vector_like<T>;
 
 // Remove conflicting are_dimensions_compatible template
 template<typename T1, typename T2>
@@ -55,19 +47,11 @@ constexpr bool is_complex_type_v = is_complex_type<std::decay_t<T>>::value;
 template<typename T>
 constexpr bool is_scalar_v = std::is_arithmetic_v<std::decay_t<T>> || is_angle_type_v<T> || is_complex_type_v<T>;
 
-// Helper to get the effective size of a vector or vector-like expression
+// The number of components of a vector or vector-like matrix
 template<typename T>
 constexpr size_t get_vector_size() {
-    if constexpr (is_vector_v<T>) {
-        return vector_size_v<T>;
-    }
-    else if constexpr (is_matrix_expression_v<T>) {
-        if constexpr (expression_traits<T>::rows == 1) {
-            return expression_traits<T>::cols;
-        }
-        else if constexpr (expression_traits<T>::cols == 1) {
-            return expression_traits<T>::rows;
-        }
+    if constexpr (vector_like<T>) {
+        return detail::matrix_base_t<T>::size;
     }
     return 0;
 }
@@ -81,10 +65,10 @@ constexpr bool have_compatible_dimensions() {
     else if constexpr (is_vector_or_vector_like_v<T1> && is_vector_or_vector_like_v<T2>) {
         return get_vector_size<T1>() == get_vector_size<T2>();
     }
-    else if constexpr (is_matrix_expression_v<T1> && is_matrix_expression_v<T2> && 
+    else if constexpr (matrix_like<T1> && matrix_like<T2> &&
                        !is_vector_or_vector_like_v<T1> && !is_vector_or_vector_like_v<T2>) {
-        return expression_traits<T1>::rows == expression_traits<T2>::rows &&
-               expression_traits<T1>::cols == expression_traits<T2>::cols;
+        return detail::matrix_base_t<T1>::rows == detail::matrix_base_t<T2>::rows &&
+               detail::matrix_base_t<T1>::cols == detail::matrix_base_t<T2>::cols;
     }
     else {
         return false;
@@ -98,10 +82,10 @@ struct get_value_type {
     using type = T;  // For scalars
 };
 
-// For matrix expressions
+// For matrices and vectors
 template<typename T>
-struct get_value_type<T, std::enable_if_t<is_matrix_expression_v<T>>> {
-    using type = typename expression_traits<T>::value_type;
+struct get_value_type<T, std::enable_if_t<matrix_like<T>>> {
+    using type = detail::value_of_t<T>;
 };
 
 // For angle types
@@ -126,27 +110,16 @@ constexpr T approx_abs(T x) noexcept {
     return x < T(0) ? -x : x;
 }
 
-// Approximate equality comparison for arrays
-template<typename T>
-constexpr bool approx_equal_array(const T* a, const T* b, size_t size, T tolerance) {
-    for (size_t i = 0; i < size; ++i) {
-        if (approx_abs(a[i] - b[i]) > tolerance) {
-            return false;
-        }
-    }
-    return true;
-}
-
-// Generic approximate equality comparison
-// This function evaluates expressions and compares element by element.
-// Since this is typically the last point where expressions are used, evaluation is performed immediately
+// Generic approximate equality comparison of scalars, angles, complex numbers, vectors and
+// matrices, element by element
+// The tolerance is any arithmetic type, converted to the elements' type
 template<typename T1, typename T2,
+         typename S = std::common_type_t<get_value_type_t<T1>, get_value_type_t<T2>>,
          typename = std::enable_if_t<have_compatible_dimensions<T1, T2>()>>
-constexpr bool approx_equal(const T1& a, const T2& b,
-                  std::common_type_t<get_value_type_t<T1>, get_value_type_t<T2>> tolerance =
-                      constants<std::common_type_t<get_value_type_t<T1>, get_value_type_t<T2>>>::epsilon) {
+constexpr bool approx_equal(const T1& a, const T2& b, S tolerance_arg = constants<S>::epsilon) {
     
     using value_type = std::common_type_t<get_value_type_t<T1>, get_value_type_t<T2>>;
+    const value_type tolerance = detail::to<value_type>(tolerance_arg);
     
     // Static asserts for better error messages
     static_assert(have_compatible_dimensions<T1, T2>(), 
@@ -156,11 +129,11 @@ constexpr bool approx_equal(const T1& a, const T2& b,
         static_assert(get_vector_size<T1>() == get_vector_size<T2>(),
                       "approx_equal: Vector dimensions must match");
     }
-    else if constexpr (is_matrix_expression_v<T1> && is_matrix_expression_v<T2> && 
+    else if constexpr (matrix_like<T1> && matrix_like<T2> &&
                        !is_vector_or_vector_like_v<T1> && !is_vector_or_vector_like_v<T2>) {
-        static_assert(expression_traits<T1>::rows == expression_traits<T2>::rows,
+        static_assert(detail::matrix_base_t<T1>::rows == detail::matrix_base_t<T2>::rows,
                       "approx_equal: Matrix row dimensions must match");
-        static_assert(expression_traits<T1>::cols == expression_traits<T2>::cols,
+        static_assert(detail::matrix_base_t<T1>::cols == detail::matrix_base_t<T2>::cols,
                       "approx_equal: Matrix column dimensions must match");
     }
     
@@ -214,75 +187,28 @@ constexpr bool approx_equal(const T1& a, const T2& b,
             return approx_abs(val_a - val_b) <= tolerance;
         }
     }
-    // Handle vector-vector comparison
+    // Vectors: a vector's components are contiguous in any layout, a row against a column too
     else if constexpr (is_vector_or_vector_like_v<T1> && is_vector_or_vector_like_v<T2>) {
         constexpr size_t size = get_vector_size<T1>();
-        
-        if constexpr (is_vector_v<T1> && is_vector_v<T2>) {
-            // Direct vector comparison with SIMD optimization
-            // Evaluate to ensure contiguous memory access
-            vector<value_type, size> vec_a(a);
-            vector<value_type, size> vec_b(b);
-            
-            return approx_equal_array(vec_a.data(), vec_b.data(), size, tolerance);
-        }
-        else if constexpr (is_vector_v<T1> && !is_vector_v<T2>) {
-            // Vector vs matrix expression (1xN or Nx1)
-            // Evaluate both to ensure contiguous memory
-            vector<value_type, size> vec_a(a);
-            
-            if constexpr (expression_traits<T2>::rows == 1) {
-                matrix<value_type, 1, size, true> mat_b(b);
-                return approx_equal_array(vec_a.data(), mat_b.data(), size, tolerance);
-            } else {
-                matrix<value_type, size, 1, true> mat_b(b);
-                return approx_equal_array(vec_a.data(), mat_b.data(), size, tolerance);
+        for (size_t i = 0; i < size; ++i) {
+            if (approx_abs(detail::to<value_type>(a.data()[i]) - detail::to<value_type>(b.data()[i])) > tolerance) {
+                return false;
             }
-
         }
-        else if constexpr (!is_vector_v<T1> && is_vector_v<T2>) {
-            // Matrix expression vs vector
-            return approx_equal(b, a, tolerance);
-        }
-        else {
-            // Both are matrix expressions that are vector-like
-            // Evaluate both to matrices and compare
-            if constexpr (expression_traits<T1>::rows == 1 && expression_traits<T2>::rows == 1) {
-                // Both row vectors
-                matrix<value_type, 1, size, true> mat_a(a);
-                matrix<value_type, 1, size, true> mat_b(b);
-                return approx_equal_array(mat_a.data(), mat_b.data(), size, tolerance);
-            }
-            else if constexpr (expression_traits<T1>::cols == 1 && expression_traits<T2>::cols == 1) {
-                // Both column vectors
-                matrix<value_type, size, 1, true> mat_a(a);
-                matrix<value_type, size, 1, true> mat_b(b);
-                return approx_equal_array(mat_a.data(), mat_b.data(), size, tolerance);
-            }
-            else {
-                // Mixed row/column - evaluate to same format
-                matrix<value_type, size, 1, true> mat_a = expression_traits<T1>::rows == 1 ? 
-                    matrix<value_type, size, 1, true>(transpose(a)) : matrix<value_type, size, 1, true>(a);
-                matrix<value_type, size, 1, true> mat_b = expression_traits<T2>::rows == 1 ? 
-                    matrix<value_type, size, 1, true>(transpose(b)) : matrix<value_type, size, 1, true>(b);
-                return approx_equal_array(mat_a.data(), mat_b.data(), size, tolerance);
-            }
-
-        }
+        return true;
     }
-    // Handle matrix-matrix comparison (non-vector-like)
-    else if constexpr (is_matrix_expression_v<T1> && is_matrix_expression_v<T2> && 
+    // Matrices, element (i, j) against element (i, j) whatever the layouts
+    else if constexpr (matrix_like<T1> && matrix_like<T2> &&
                        !is_vector_or_vector_like_v<T1> && !is_vector_or_vector_like_v<T2>) {
-        constexpr size_t rows = expression_traits<T1>::rows;
-        constexpr size_t cols = expression_traits<T1>::cols;
-        constexpr bool row_major = expression_traits<T1>::row_major;
-        
-        // Evaluate expressions to concrete matrices
-        matrix<value_type, rows, cols, row_major> mat_a(a);
-        matrix<value_type, rows, cols, row_major> mat_b(b);
-        
-        // Use SIMD optimized comparison for contiguous data
-        return approx_equal_array(mat_a.data(), mat_b.data(), rows * cols, tolerance);
+        for (size_t i = 0; i < detail::matrix_base_t<T1>::rows; ++i) {
+            for (size_t j = 0; j < detail::matrix_base_t<T1>::cols; ++j) {
+                if (approx_abs(detail::to<value_type>(detail::at(a, i, j)) -
+                               detail::to<value_type>(detail::at(b, i, j))) > tolerance) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
     else {
         // This should never be reached due to SFINAE, but needed for completeness
@@ -294,7 +220,5 @@ constexpr bool approx_equal(const T1& a, const T2& b,
 
 // Include headers after namespace to avoid circular dependencies
 #include <euler/vector/vector.hh>
-#include <euler/matrix/matrix.hh>
-#include <euler/matrix/matrix_expr.hh>
 #include <euler/angles/angle.hh>
 #include <euler/complex/complex.hh>

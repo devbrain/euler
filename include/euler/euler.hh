@@ -175,7 +175,6 @@
 #include <euler/core/types.hh>        // Basic type definitions (size_t, etc.)
 #include <euler/core/traits.hh>       // Type traits and SFINAE helpers
 #include <euler/core/error.hh>        // Error handling and assertions
-#include <euler/core/expression.hh>   // Expression template base classes
 #include <euler/core/simd.hh>         // SIMD support via xsimd
 #include <euler/core/approx_equal.hh> // Floating-point comparison utilities
 
@@ -187,13 +186,10 @@
 
 // Vectors - Fixed-size mathematical vectors
 #include <euler/vector/vector.hh>         // Vector class template
-#include <euler/vector/vector_expr.hh>    // Vector expression templates
 #include <euler/vector/vector_ops.hh>     // Vector operations (dot, cross, etc.)
-#include <euler/vector/vector_traits.hh>  // Vector type traits
 
-// Matrices - Fixed-size matrices with expression templates
+// Matrices - Fixed-size matrices
 #include <euler/matrix/matrix.hh>         // Matrix class template
-#include <euler/matrix/matrix_expr.hh>    // Matrix expression templates
 #include <euler/matrix/matrix_ops.hh>     // Matrix operations (multiply, inverse, etc.)
 #include <euler/matrix/matrix_view.hh>    // Matrix views and submatrices
 #include <euler/matrix/specialized.hh>    // Specialized matrix operations

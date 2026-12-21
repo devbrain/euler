@@ -1,18 +1,20 @@
 /**
  * @file matrix.hh
- * @brief Fixed-size matrix class with expression templates
+ * @brief Fixed-size matrix class, a value type: every operation computes its result at once
  * @ingroup MatrixModule
  */
 #pragma once
 
-#include <euler/core/expression.hh>
 #include <euler/core/types.hh>
 #include <euler/core/traits.hh>
 #include <euler/core/error.hh>
 #include <euler/core/simd.hh>
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <concepts>
 #include <initializer_list>
+#include <type_traits>
 #include <utility>
 #include <tuple>
 
@@ -41,8 +43,9 @@ template<typename T> class const_matrix_view;
  * @brief Fixed-size matrix with configurable storage layout
  * 
  * This class represents a dense matrix with compile-time known dimensions.
- * It supports both row-major and column-major storage layouts and integrates
- * with the expression template system for efficient compound operations.
+ * It supports both row-major and column-major storage layouts. It is a value type:
+ * `a + b`, `m * n` and the other operations compute their result at once and return
+ * a matrix (or a vector), so `auto` holds a value and `m = m * n` is safe.
  * 
  * @tparam T The scalar type (e.g., float, double)
  * @tparam Rows Number of rows
@@ -52,7 +55,7 @@ template<typename T> class const_matrix_view;
  * @ingroup MatrixModule
  */
 template<typename T, size_t Rows, size_t Cols, bool ColumnMajor = default_column_major>
-class matrix : public expression<matrix<T, Rows, Cols, ColumnMajor>, T> {
+class matrix {
 public:
     using value_type = T;
     using size_type = size_t;
@@ -64,7 +67,6 @@ public:
     static constexpr size_t rows = Rows;
     static constexpr size_t cols = Cols;
     static constexpr size_t size = Rows * Cols;
-    static constexpr size_t static_size = Rows * Cols;  ///< Size for expression templates
 
     // Storage order
     static constexpr bool column_major = ColumnMajor;
@@ -95,15 +97,27 @@ public:
         }
     }
     
-    // Expression template constructor
-    template<typename Expr>
-    constexpr matrix(const expression<Expr, T>& expr) {
-        for (size_t j = 0; j < cols; ++j) {
-            for (size_t i = 0; i < rows; ++i) {
-                (*this)(i, j) = expr(i, j);
+    // The same matrix in the other storage layout
+    template<bool OtherColumnMajor>
+        requires (OtherColumnMajor != ColumnMajor)
+    constexpr matrix(const matrix<T, Rows, Cols, OtherColumnMajor>& other) noexcept {
+        for (size_t i = 0; i < rows; ++i) {
+            for (size_t j = 0; j < cols; ++j) {
+                (*this)(i, j) = other(i, j);
             }
         }
     }
+
+    /**
+     * @brief Copies out what a view shows, to compute with it: views have no arithmetic
+     *
+     * The view has this matrix's dimensions; a vector-shaped matrix also takes a row or
+     * column view of as many elements.
+     */
+    explicit matrix(const const_matrix_view<T>& view);
+
+    /// @copydoc matrix(const const_matrix_view<T>&)
+    explicit matrix(const matrix_view<T>& view);
     
     // Constructor from pair of vectors (for 2x2 matrices from build_orthonormal_basis)
     template<typename Vec1, typename Vec2>
@@ -164,17 +178,6 @@ public:
     matrix& operator=(const matrix&) = default;
     matrix& operator=(matrix&&) noexcept = default;
     
-    // Expression template assignment
-    template<typename Expr>
-    constexpr matrix& operator=(const expression<Expr, T>& expr) {
-        for (size_t j = 0; j < cols; ++j) {
-            for (size_t i = 0; i < rows; ++i) {
-                (*this)(i, j) = expr(i, j);
-            }
-        }
-        return *this;
-    }
-    
     // Element access (row, col)
     constexpr reference operator()(size_t row, size_t col) {
         EULER_DEBUG_CHECK(row < rows, error_code::index_out_of_bounds,
@@ -211,15 +214,6 @@ public:
         EULER_DEBUG_CHECK(idx < size, error_code::index_out_of_bounds,
                          "Index ", idx, " out of range [0, ", size, ")");
         return data_[idx];
-    }
-    
-    // Expression template interface
-    T eval_scalar(size_t idx) const {
-        return data_[idx];
-    }
-    
-    T eval_scalar(size_t row, size_t col) const {
-        return (*this)(row, col);
     }
     
     // Data access
@@ -471,5 +465,339 @@ template<typename T> using matrix4_col = matrix<T, 4, 4, true>;
 template<typename T, size_t R, size_t C> using matrix_row = matrix<T, R, C, false>;
 template<typename T, size_t R, size_t C> using matrix_col = matrix<T, R, C, true>;
 
+// =============================================================================
+// Arithmetic
+// =============================================================================
+// Every operation computes its result at once and returns a value: a matrix, or
+// a vector when the result is one. Element-wise operations keep the operand's own
+// type (a vector stays a vector); `*` between two vectors of one shape is
+// element-wise, as it is between other same-shaped operands whose matrix product
+// is undefined; otherwise `*` is the matrix product.
+// =============================================================================
+
+namespace detail {
+
+// The matrix a type is, or derives from (vector, column_vector, row_vector)
+template<typename T, size_t R, size_t C, bool L>
+matrix<T, R, C, L> matrix_base_of(const matrix<T, R, C, L>*);
+
+template<typename A>
+using matrix_base_t = decltype(matrix_base_of(static_cast<const std::remove_cvref_t<A>*>(nullptr)));
+
+template<typename A>
+using value_of_t = typename matrix_base_t<A>::value_type;
+
+} // namespace detail
+
+/// A matrix, or a type derived from one: vector, column_vector or row_vector.
+template<typename A>
+concept matrix_like = requires { typename detail::matrix_base_t<A>; };
+
+/// A matrix-like type of one column or one row: a vector, or an N x 1 or 1 x N matrix.
+template<typename A>
+concept vector_like = matrix_like<A> &&
+    (detail::matrix_base_t<A>::rows == 1 || detail::matrix_base_t<A>::cols == 1);
+
+namespace detail {
+
+template<typename A> inline constexpr bool is_vector_kind = false;
+template<typename T, size_t N> inline constexpr bool is_vector_kind<vector<T, N>> = true;
+template<typename T, size_t N> inline constexpr bool is_vector_kind<column_vector<T, N>> = true;
+template<typename T, size_t N> inline constexpr bool is_vector_kind<row_vector<T, N>> = true;
+
+// A vector kind with another number of components
+template<typename A, size_t N> struct resized;
+template<typename T, size_t M, size_t N> struct resized<vector<T, M>, N> { using type = vector<T, N>; };
+template<typename T, size_t M, size_t N> struct resized<column_vector<T, M>, N> { using type = column_vector<T, N>; };
+template<typename T, size_t M, size_t N> struct resized<row_vector<T, M>, N> { using type = row_vector<T, N>; };
+
+template<typename A, typename B>
+inline constexpr bool same_shape =
+    matrix_base_t<A>::rows == matrix_base_t<B>::rows &&
+    matrix_base_t<A>::cols == matrix_base_t<B>::cols &&
+    std::is_same_v<typename matrix_base_t<A>::value_type, typename matrix_base_t<B>::value_type>;
+
+// The type of an element-wise result: the left operand's, unless only the right one is a vector
+template<typename A, typename B>
+using elementwise_result_t = std::conditional_t<!is_vector_kind<A> && is_vector_kind<B>, B, A>;
+
+// `a * b` is the matrix product unless both are vector kinds of one shape (then it is element-wise)
+template<typename A, typename B>
+inline constexpr bool multiplies_as_matrices =
+    matrix_base_t<A>::cols == matrix_base_t<B>::rows &&
+    std::is_same_v<typename matrix_base_t<A>::value_type, typename matrix_base_t<B>::value_type> &&
+    !(is_vector_kind<A> && is_vector_kind<B> && same_shape<A, B>);
+
+template<typename A, typename B>
+inline constexpr bool multiplies_elementwise = !multiplies_as_matrices<A, B> && same_shape<A, B>;
+
+// Whether @p V is a vector kind that, resized to @p M elements, is Rows x Cols
+template<typename V, size_t M, size_t Rows, size_t Cols>
+constexpr bool resized_has_shape() {
+    if constexpr (is_vector_kind<V>) {
+        using R = typename resized<V, M>::type;
+        return matrix_base_t<R>::rows == Rows && matrix_base_t<R>::cols == Cols;
+    } else {
+        return false;
+    }
+}
+
+// The product's type: a vector when the result is one and an operand carries that shape
+template<typename A, typename B>
+constexpr auto product_result_of() {
+    using MA = matrix_base_t<A>;
+    using MB = matrix_base_t<B>;
+    constexpr size_t count = MA::rows * MB::cols;
+    if constexpr (resized_has_shape<B, count, MA::rows, MB::cols>()) {
+        return std::type_identity<typename resized<B, count>::type>{};
+    } else if constexpr (resized_has_shape<A, count, MA::rows, MB::cols>()) {
+        return std::type_identity<typename resized<A, count>::type>{};
+    } else {
+        return std::type_identity<matrix<typename MA::value_type, MA::rows, MB::cols, MA::column_major>>{};
+    }
+}
+
+template<typename A, typename B>
+using product_result_t = typename decltype(product_result_of<A, B>())::type;
+
+// The value @p u as a T, without a cast when it is one already
+template<typename T, typename U>
+constexpr T to(U u) noexcept {
+    if constexpr (std::is_same_v<T, U>) {
+        return u;
+    } else {
+        return static_cast<T>(u);
+    }
+}
+
+// The type a T element and an S scalar compute in: T, so the scalar converts to the
+// element type, except that a floating-point scalar with an integer element computes in
+// the scalar's type (the result then truncates back to T)
+template<typename T, typename S>
+using scalar_compute_t = std::conditional_t<std::is_integral_v<T> && std::is_floating_point_v<S>, S, T>;
+
+// A scalar operand for T elements: any arithmetic type, or T itself (a complex number, an angle)
+template<typename S, typename T>
+concept scalar_for = std::is_arithmetic_v<S> || std::is_same_v<S, T>;
+
+// Element (i, j) without the debug bounds check: the loops below stay in range
+template<typename M>
+constexpr const auto& at(const M& m, size_t i, size_t j) noexcept {
+    using MM = matrix_base_t<M>;
+    if constexpr (MM::column_major) {
+        return m.data()[j * MM::rows + i];
+    } else {
+        return m.data()[i * MM::cols + j];
+    }
+}
+
+template<typename M>
+constexpr auto& at(M& m, size_t i, size_t j) noexcept {
+    using MM = matrix_base_t<M>;
+    if constexpr (MM::column_major) {
+        return m.data()[j * MM::rows + i];
+    } else {
+        return m.data()[i * MM::cols + j];
+    }
+}
+
+// Element-wise over two same-shaped operands; a vector's storage is in index order in any layout
+template<typename R, typename A, typename B, typename F>
+constexpr R zip(const A& a, const B& b, F f) {
+    using MA = matrix_base_t<A>;
+    using MB = matrix_base_t<B>;
+    using MR = matrix_base_t<R>;
+    R r;
+    if constexpr ((MA::column_major == MR::column_major && MB::column_major == MR::column_major) ||
+                  MR::rows == 1 || MR::cols == 1) {
+        for (size_t i = 0; i < MR::size; ++i) {
+            r.data()[i] = to<typename MR::value_type>(f(a.data()[i], b.data()[i]));
+        }
+    } else {
+        for (size_t i = 0; i < MR::rows; ++i) {
+            for (size_t j = 0; j < MR::cols; ++j) {
+                at(r, i, j) = to<typename MR::value_type>(f(at(a, i, j), at(b, i, j)));
+            }
+        }
+    }
+    return r;
+}
+
+// Element-wise over one operand
+template<typename A, typename F>
+constexpr A map(const A& a, F f) {
+    A r;
+    for (size_t i = 0; i < matrix_base_t<A>::size; ++i) {
+        r.data()[i] = to<value_of_t<A>>(f(a.data()[i]));
+    }
+    return r;
+}
+
+
+} // namespace detail
+
+/// Element-wise sum of two matrices (or vectors) of one shape.
+template<matrix_like A, matrix_like B>
+    requires detail::same_shape<A, B>
+constexpr auto operator+(const A& a, const B& b) {
+    return detail::zip<detail::elementwise_result_t<A, B>>(a, b, [](auto x, auto y) { return x + y; });
+}
+
+/// Element-wise difference of two matrices (or vectors) of one shape.
+template<matrix_like A, matrix_like B>
+    requires detail::same_shape<A, B>
+constexpr auto operator-(const A& a, const B& b) {
+    return detail::zip<detail::elementwise_result_t<A, B>>(a, b, [](auto x, auto y) { return x - y; });
+}
+
+/**
+ * @brief The matrix product, or the element-wise product of two vectors of one shape
+ *
+ * `m * v` is a vector, `row * m` a row vector; `u * v` of two vectors multiplies them
+ * component by component. Same-shaped matrices whose product is undefined (N x 1 by
+ * N x 1) multiply element-wise too.
+ */
+template<matrix_like A, matrix_like B>
+    requires (detail::multiplies_as_matrices<A, B> || detail::multiplies_elementwise<A, B>)
+constexpr auto operator*(const A& a, const B& b) {
+    if constexpr (detail::multiplies_as_matrices<A, B>) {
+        using R = detail::product_result_t<A, B>;
+        using MR = detail::matrix_base_t<R>;
+        static_assert(MR::rows == detail::matrix_base_t<A>::rows && MR::cols == detail::matrix_base_t<B>::cols);
+        constexpr size_t inner = detail::matrix_base_t<A>::cols;
+        R r;
+        for (size_t i = 0; i < MR::rows; ++i) {
+            for (size_t j = 0; j < MR::cols; ++j) {
+                detail::value_of_t<A> sum{};
+                for (size_t k = 0; k < inner; ++k) {
+                    sum += detail::at(a, i, k) * detail::at(b, k, j);
+                }
+                detail::at(r, i, j) = sum;
+            }
+        }
+        return r;
+    } else {
+        return detail::zip<detail::elementwise_result_t<A, B>>(a, b, [](auto x, auto y) { return x * y; });
+    }
+}
+
+/// Element-wise quotient of two matrices (or vectors) of one shape.
+template<matrix_like A, matrix_like B>
+    requires detail::same_shape<A, B>
+constexpr auto operator/(const A& a, const B& b) {
+    return detail::zip<detail::elementwise_result_t<A, B>>(a, b, [](auto x, auto y) { return x / y; });
+}
+
+/// Negation of every element.
+template<matrix_like A>
+constexpr std::remove_cvref_t<A> operator-(const A& a) {
+    return detail::map(a, [](auto x) { return -x; });
+}
+
+/// Every element with @p s added; `s + a` is the same.
+template<matrix_like A, typename S>
+    requires detail::scalar_for<S, detail::value_of_t<A>>
+constexpr std::remove_cvref_t<A> operator+(const A& a, S s) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(detail::to<K>(x) + k); });
+}
+
+template<typename S, matrix_like A>
+    requires detail::scalar_for<S, detail::value_of_t<A>>
+constexpr std::remove_cvref_t<A> operator+(S s, const A& a) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(k + detail::to<K>(x)); });
+}
+
+/// Every element less @p s; `s - a` takes each element from @p s.
+template<matrix_like A, typename S>
+    requires detail::scalar_for<S, detail::value_of_t<A>>
+constexpr std::remove_cvref_t<A> operator-(const A& a, S s) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(detail::to<K>(x) - k); });
+}
+
+template<typename S, matrix_like A>
+    requires detail::scalar_for<S, detail::value_of_t<A>>
+constexpr std::remove_cvref_t<A> operator-(S s, const A& a) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(k - detail::to<K>(x)); });
+}
+
+/// Every element times @p s; `s * a` is the same.
+template<matrix_like A, typename S>
+    requires detail::scalar_for<S, detail::value_of_t<A>>
+constexpr std::remove_cvref_t<A> operator*(const A& a, S s) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(detail::to<K>(x) * k); });
+}
+
+template<typename S, matrix_like A>
+    requires detail::scalar_for<S, detail::value_of_t<A>>
+constexpr std::remove_cvref_t<A> operator*(S s, const A& a) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(k * detail::to<K>(x)); });
+}
+
+/// Every element divided by @p s; `s / a` divides @p s by each element.
+template<matrix_like A, typename S>
+    requires detail::scalar_for<S, detail::value_of_t<A>>
+constexpr std::remove_cvref_t<A> operator/(const A& a, S s) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(detail::to<K>(x) / k); });
+}
+
+template<typename S, matrix_like A>
+    requires detail::scalar_for<S, detail::value_of_t<A>>
+constexpr std::remove_cvref_t<A> operator/(S s, const A& a) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(k / detail::to<K>(x)); });
+}
+
+/// The reciprocal of every element.
+template<matrix_like A>
+constexpr std::remove_cvref_t<A> reciprocal(const A& a) {
+    using T = detail::value_of_t<A>;
+    return detail::map(a, [](T x) { return T(1) / x; });
+}
+
+/// The reciprocal of every element (reciprocal()).
+template<matrix_like A>
+constexpr std::remove_cvref_t<A> element_inverse(const A& a) {
+    return reciprocal(a);
+}
+
+/// @p s raised to every element: element i of the result is pow(s, a[i]), in a's type.
+template<typename S, matrix_like A>
+    requires std::is_arithmetic_v<S>
+std::remove_cvref_t<A> pow(S s, const A& a) {
+    using T = detail::value_of_t<A>;
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(s);
+    return detail::map(a, [k](T x) { return detail::to<T>(std::pow(k, detail::to<K>(x))); });
+}
+
+/// pow(s, a): `^` is element-wise power here, not exclusive or.
+template<typename S, matrix_like A>
+    requires std::is_arithmetic_v<S>
+std::remove_cvref_t<A> operator^(S s, const A& a) {
+    return pow(s, a);
+}
 
 } // namespace euler

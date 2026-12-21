@@ -6,6 +6,7 @@
 #include <euler/matrix/matrix_view.hh>
 #include <doctest/doctest.h>
 #include <tuple>
+#include <type_traits>
 #include <cmath>
 
 using namespace euler;
@@ -268,37 +269,30 @@ TEST_CASE("Comprehensive integration test - View operations") {
         
         // Operations with views
         vector<float, 4> v{1, 1, 1, 1};
-        CHECK(dot(row, v) == doctest::Approx(6));
+        CHECK(dot(vector<float, 4>(row), v) == doctest::Approx(6));
     }
     
-    SUBCASE("Views in expressions") {
+    SUBCASE("Views copied out into vector operations") {
         matrix<float, 3, 3> A{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}};
         vector<float, 3> v{1, 1, 1};
         
-        // Use row view in dot product
+        // A view has no arithmetic: copy it out to compute with it
         auto row0 = A.row(0);
-        CHECK(dot(row0, v) == doctest::Approx(6));
+        CHECK(dot(vector<float, 3>(row0), v) == doctest::Approx(6));
         
-        // Use column view
         auto col0 = A.col(0);
-        CHECK(dot(col0, vector<float, 3>{1, 1, 1}) == doctest::Approx(12));
+        CHECK(dot(vector<float, 3>(col0), vector<float, 3>{1, 1, 1}) == doctest::Approx(12));
     }
 }
 
-TEST_CASE("Comprehensive integration test - Expression templates") {
-    SUBCASE("Lazy evaluation verification") {
+TEST_CASE("Comprehensive integration test - Operation results") {
+    SUBCASE("A formula gives a vector") {
         matrix<float, 3, 3> A{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
         matrix<float, 3, 3> B{{2, 0, 0}, {0, 2, 0}, {0, 0, 2}};
         vector<float, 3> v{1, 2, 3};
         
-        // Create complex expression
-        auto expr = 2.0f * A * v + B * v;
-        
-        // Verify it's an expression
-        CHECK(is_matrix_expression_v<decltype(expr)>);
-        
-        // Force evaluation
-        vector<float, 3> result = expr;
+        auto result = 2.0f * A * v + B * v;
+        static_assert(std::is_same_v<decltype(result), vector<float, 3>>);
         CHECK(approx_equal(result, vector<float, 3>{4, 8, 12}));
     }
     
@@ -309,15 +303,8 @@ TEST_CASE("Comprehensive integration test - Expression templates") {
         
         // Chain multiplication
         auto result = A * B * C;
-        CHECK(expression_traits<decltype(result)>::rows == 2);
-        CHECK(expression_traits<decltype(result)>::cols == 2);
-        
-        // Force evaluation
-        matrix<float, 2, 2> result_mat = result;
-        
-        // Verify dimensions
-        CHECK(result_mat.rows == 2);
-        CHECK(result_mat.cols == 2);
+        static_assert(std::is_same_v<decltype(result), matrix<float, 2, 2>>);
+        CHECK(approx_equal(result, matrix<float, 2, 2>{{4, 5}, {10, 11}}));
     }
 }
 
@@ -344,10 +331,7 @@ TEST_CASE("Comprehensive integration test - Mixed dimensions") {
         auto C = A + B;
         auto expected = 3.0f * matrix<float, 5, 5>::identity();
         
-        // Evaluate both expressions to matrices before comparison
-        matrix<float, 5, 5> C_mat(C);
-        matrix<float, 5, 5> expected_mat(expected);
-        CHECK(approx_equal(C_mat, expected_mat));  // Compare evaluated matrices
+        CHECK(approx_equal(C, expected));
         
         // Note: determinant/inverse not available for 5x5
         CHECK(frobenius_norm(A) == doctest::Approx(std::sqrt(5.0f)));

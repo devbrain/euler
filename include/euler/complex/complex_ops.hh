@@ -10,11 +10,7 @@
  * - Polar form construction functions
  * - Magnitude and phase extraction
  * - Real and imaginary part extraction
- * - Expression template support for efficient computations
  * - Stream output formatting
- * 
- * All functions are designed to work seamlessly with expression templates
- * for optimal performance in complex mathematical expressions.
  * 
  * @section complex_ops_usage Usage Example
  * @code{.cpp}
@@ -45,7 +41,8 @@
 #pragma once
 
 #include <euler/complex/complex.hh>
-#include <euler/core/expression.hh>
+#include <euler/matrix/matrix.hh>
+#include <euler/vector/vector.hh>
 #include <euler/angles/angle.hh>
 #include <euler/angles/radian.hh>
 #include <euler/angles/degree.hh>
@@ -126,7 +123,6 @@ inline complex<T> polar(T magnitude, const angle<T, Unit>& phase) {
  * the distance from the origin in the complex plane.
  * 
  * @note This free function enables ADL (Argument-Dependent Lookup)
- *       and expression template support
  */
 template<typename T>
 inline T abs(const complex<T>& z) {
@@ -170,60 +166,6 @@ inline radian<T> arg(const complex<T>& z) {
 }
 
 /**
- * @defgroup ComplexExprTemplates Complex Expression Templates
- * @ingroup ComplexModule
- * @brief Expression template support for complex operations
- * 
- * @details
- * These overloads enable complex operations to work with expression
- * templates, allowing for efficient evaluation of complex mathematical
- * expressions without temporary objects.
- * @{
- */
-
-/**
- * @brief Complex conjugate for expression templates
- * @param expr Expression yielding complex values
- * @return Expression computing conjugate element-wise
- */
-template<typename Derived, typename T>
-inline auto conj(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return conj(x); });
-}
-
-/**
- * @brief Absolute value for complex expression templates
- * @param expr Expression yielding complex values
- * @return Expression computing magnitude element-wise
- */
-template<typename Derived, typename T>
-inline auto abs(const expression<Derived, complex<T>>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return abs(x); });
-}
-
-/**
- * @brief Norm for complex expression templates
- * @param expr Expression yielding complex values
- * @return Expression computing squared magnitude element-wise
- */
-template<typename Derived, typename T>
-inline auto norm(const expression<Derived, complex<T>>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return norm(x); });
-}
-
-/**
- * @brief Argument for complex expression templates
- * @param expr Expression yielding complex values
- * @return Expression computing phase angle element-wise
- */
-template<typename Derived, typename T>
-inline auto arg(const expression<Derived, complex<T>>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return arg(x); });
-}
-
-/** @} */ // end of ComplexExprTemplates
-
-/**
  * @brief Extract real part of complex number
  * @ingroup ComplexModule
  * @param z Complex number
@@ -254,26 +196,106 @@ inline T imag(const complex<T>& z) {
 }
 
 /**
- * @brief Extract real parts from complex expression
- * @ingroup ComplexExprTemplates
- * @param expr Expression yielding complex values
- * @return Expression computing real parts element-wise
+ * @name Element-wise over vectors and matrices of complex numbers
+ * @ingroup ComplexModule
+ * Each function applies its scalar namesake to every element; a matrix result keeps the
+ * operand's layout.
+ * @{
  */
-template<typename Derived, typename T>
-inline auto real(const expression<Derived, complex<T>>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return real(x); });
+
+namespace detail {
+template<typename U, typename T, size_t N, typename F>
+vector<U, N> map_elements(const vector<complex<T>, N>& v, F f) {
+    vector<U, N> result;
+    for (size_t i = 0; i < N; ++i) {
+        result[i] = f(v[i]);
+    }
+    return result;
 }
 
-/**
- * @brief Extract imaginary parts from complex expression
- * @ingroup ComplexExprTemplates
- * @param expr Expression yielding complex values
- * @return Expression computing imaginary parts element-wise
- */
-template<typename Derived, typename T>
-inline auto imag(const expression<Derived, complex<T>>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return imag(x); });
+template<typename U, typename T, size_t R, size_t C, bool CM, typename F>
+matrix<U, R, C, CM> map_elements(const matrix<complex<T>, R, C, CM>& m, F f) {
+    matrix<U, R, C, CM> result;
+    for (size_t i = 0; i < R * C; ++i) {
+        result.data()[i] = f(m.data()[i]);
+    }
+    return result;
 }
+} // namespace detail
+
+/// The complex conjugate of every element.
+template<typename T, size_t N>
+vector<complex<T>, N> conj(const vector<complex<T>, N>& v) {
+    return detail::map_elements<complex<T>>(v, [](const complex<T>& z) { return conj(z); });
+}
+
+/// The complex conjugate of every element.
+template<typename T, size_t R, size_t C, bool CM>
+matrix<complex<T>, R, C, CM> conj(const matrix<complex<T>, R, C, CM>& m) {
+    return detail::map_elements<complex<T>>(m, [](const complex<T>& z) { return conj(z); });
+}
+
+/// The real part of every element.
+template<typename T, size_t N>
+vector<T, N> real(const vector<complex<T>, N>& v) {
+    return detail::map_elements<T>(v, [](const complex<T>& z) { return z.real(); });
+}
+
+/// The real part of every element.
+template<typename T, size_t R, size_t C, bool CM>
+matrix<T, R, C, CM> real(const matrix<complex<T>, R, C, CM>& m) {
+    return detail::map_elements<T>(m, [](const complex<T>& z) { return z.real(); });
+}
+
+/// The imaginary part of every element.
+template<typename T, size_t N>
+vector<T, N> imag(const vector<complex<T>, N>& v) {
+    return detail::map_elements<T>(v, [](const complex<T>& z) { return z.imag(); });
+}
+
+/// The imaginary part of every element.
+template<typename T, size_t R, size_t C, bool CM>
+matrix<T, R, C, CM> imag(const matrix<complex<T>, R, C, CM>& m) {
+    return detail::map_elements<T>(m, [](const complex<T>& z) { return z.imag(); });
+}
+
+/// The magnitude of every element.
+template<typename T, size_t N>
+vector<T, N> abs(const vector<complex<T>, N>& v) {
+    return detail::map_elements<T>(v, [](const complex<T>& z) { return z.abs(); });
+}
+
+/// The magnitude of every element.
+template<typename T, size_t R, size_t C, bool CM>
+matrix<T, R, C, CM> abs(const matrix<complex<T>, R, C, CM>& m) {
+    return detail::map_elements<T>(m, [](const complex<T>& z) { return z.abs(); });
+}
+
+/// The squared magnitude of every element.
+template<typename T, size_t N>
+vector<T, N> norm(const vector<complex<T>, N>& v) {
+    return detail::map_elements<T>(v, [](const complex<T>& z) { return z.norm(); });
+}
+
+/// The squared magnitude of every element.
+template<typename T, size_t R, size_t C, bool CM>
+matrix<T, R, C, CM> norm(const matrix<complex<T>, R, C, CM>& m) {
+    return detail::map_elements<T>(m, [](const complex<T>& z) { return z.norm(); });
+}
+
+/// The phase angle of every element.
+template<typename T, size_t N>
+vector<radian<T>, N> arg(const vector<complex<T>, N>& v) {
+    return detail::map_elements<radian<T>>(v, [](const complex<T>& z) { return z.arg(); });
+}
+
+/// The phase angle of every element.
+template<typename T, size_t R, size_t C, bool CM>
+matrix<radian<T>, R, C, CM> arg(const matrix<complex<T>, R, C, CM>& m) {
+    return detail::map_elements<radian<T>>(m, [](const complex<T>& z) { return z.arg(); });
+}
+
+/** @} */
 
 /**
  * @brief Stream output operator for complex numbers

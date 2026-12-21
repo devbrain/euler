@@ -2,13 +2,10 @@
 
 #include <euler/core/types.hh>
 #include <euler/core/traits.hh>
-#include <euler/core/expression.hh>
 #include <euler/core/error.hh>
 #include <euler/complex/complex.hh>
 #include <euler/vector/vector.hh>
-#include <euler/vector/vector_expr.hh>
 #include <euler/matrix/matrix.hh>
-#include <euler/matrix/matrix_expr.hh>
 #include <cmath>
 #include <type_traits>
 
@@ -53,9 +50,9 @@ inline vector<T, N> sqrt(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> sqrt(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> sqrt(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             EULER_CHECK(m(i, j) >= T(0), error_code::invalid_argument, "sqrt: negative argument at (", i, ",", j, "): ", m(i, j));
@@ -63,12 +60,6 @@ inline matrix<T, M, N> sqrt(const matrix<T, M, N>& m) {
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto sqrt(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::sqrt(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -92,21 +83,15 @@ inline vector<T, N> cbrt(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> cbrt(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> cbrt(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::cbrt(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto cbrt(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::cbrt(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -156,31 +141,20 @@ inline complex<T> pow(T base, const complex<T>& exponent) {
 
 // Vector version (pointwise)
 template<typename T, size_t N, typename U>
-inline auto pow(const vector<T, N>& v, U exponent) -> vector<decltype(std::pow(T{}, U{})), N> {
-    using result_type = decltype(std::pow(T{}, U{}));
-    vector<result_type, N> result;
+    requires std::is_arithmetic_v<U>
+inline vector<T, N> pow(const vector<T, N>& v, U exponent) {
+    using K = detail::scalar_compute_t<T, U>;
+    const K power = detail::to<K>(exponent);
+    vector<T, N> result;
     for (size_t i = 0; i < N; ++i) {
+        const K x = detail::to<K>(v[i]);
         // Check for negative base with non-integer exponent
-        if constexpr (std::is_floating_point_v<U>) {
-            EULER_CHECK(v[i] >= T(0) || std::floor(exponent) == exponent, 
-                        error_code::invalid_argument, 
+        if constexpr (std::is_floating_point_v<K>) {
+            EULER_CHECK(x >= K(0) || std::floor(power) == power,
+                        error_code::invalid_argument,
                         "pow: negative base at index ", i, ": ", v[i], " with non-integer exponent ", exponent);
         }
-        result[i] = std::pow(v[i], exponent);
-    }
-    return result;
-}
-
-// Scalar base with vector exponent (pointwise)
-template<typename T, size_t N, typename U>
-inline auto pow(U base, const vector<T, N>& exponent) -> std::enable_if_t<
-    std::is_arithmetic_v<U>,
-    vector<decltype(std::pow(U{}, T{})), N>
-> {
-    using result_type = decltype(std::pow(U{}, T{}));
-    vector<result_type, N> result;
-    for (size_t i = 0; i < N; ++i) {
-        result[i] = std::pow(base, exponent[i]);
+        result[i] = detail::to<T>(std::pow(x, power));
     }
     return result;
 }
@@ -202,22 +176,18 @@ inline vector<T, N> pow(const vector<T, N>& base, const vector<T, N>& exponent) 
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N, typename U>
-inline auto pow(const matrix<T, M, N>& m, U exponent) -> matrix<decltype(std::pow(T{}, U{})), M, N> {
-    using result_type = decltype(std::pow(T{}, U{}));
-    matrix<result_type, M, N> result;
+template<typename T, size_t M, size_t N, bool CM, typename U>
+    requires std::is_arithmetic_v<U>
+inline matrix<T, M, N, CM> pow(const matrix<T, M, N, CM>& m, U exponent) {
+    using K = detail::scalar_compute_t<T, U>;
+    const K power = detail::to<K>(exponent);
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
-            result(i, j) = std::pow(m(i, j), exponent);
+            result(i, j) = detail::to<T>(std::pow(detail::to<K>(m(i, j)), power));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T, typename U>
-inline auto pow(const expression<Derived, T>& expr, U exponent) {
-    return make_unary_expression(expr.self(), [exponent](const auto& x) { return std::pow(x, exponent); });
 }
 
 // ----------------------------------------------------------------------------
@@ -250,21 +220,15 @@ inline vector<T, N> exp(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> exp(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> exp(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::exp(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto exp(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::exp(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -296,9 +260,9 @@ inline vector<T, N> log(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> log(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> log(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             EULER_CHECK(m(i, j) > T(0), error_code::invalid_argument, "log: non-positive argument at (", i, ",", j, "): ", m(i, j));
@@ -306,12 +270,6 @@ inline matrix<T, M, N> log(const matrix<T, M, N>& m) {
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto log(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::log(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -337,21 +295,15 @@ inline vector<T, N> log2(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> log2(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> log2(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::log2(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto log2(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::log2(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -377,21 +329,15 @@ inline vector<T, N> log10(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> log10(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> log10(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::log10(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto log10(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::log10(x); });
 }
 
 // ============================================================================
@@ -419,21 +365,15 @@ inline vector<T, N> floor(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> floor(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> floor(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::floor(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto floor(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::floor(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -457,21 +397,15 @@ inline vector<T, N> ceil(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> ceil(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> ceil(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::ceil(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto ceil(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::ceil(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -495,21 +429,15 @@ inline vector<T, N> round(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> round(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> round(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::round(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto round(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::round(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -533,21 +461,15 @@ inline vector<T, N> trunc(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> trunc(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> trunc(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::trunc(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto trunc(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::trunc(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -571,9 +493,9 @@ inline vector<T, N> fract(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> fract(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> fract(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = m(i, j) - std::floor(m(i, j));
@@ -582,18 +504,25 @@ inline matrix<T, M, N> fract(const matrix<T, M, N>& m) {
     return result;
 }
 
-// Expression template version
-template<typename Derived, typename T>
-inline auto fract(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { 
-        using std::floor;
-        return x - floor(x);
-    });
-}
-
 // ----------------------------------------------------------------------------
 // Modulo function
 // ----------------------------------------------------------------------------
+
+namespace detail {
+// x - y * floor(x / y): the remainder takes the sign of y; integers divide exactly
+template<typename K>
+constexpr K floored_mod(K x, K y) {
+    if constexpr (std::is_integral_v<K>) {
+        K r = detail::to<K>(x % y);
+        if (r != K(0) && ((r < K(0)) != (y < K(0)))) {
+            r = detail::to<K>(r + y);
+        }
+        return r;
+    } else {
+        return x - y * std::floor(x / y);
+    }
+}
+} // namespace detail
 
 // Scalar version
 template<typename T>
@@ -601,18 +530,21 @@ inline auto mod(T x, T y) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     #ifdef EULER_DEBUG
     EULER_CHECK(y != T(0), error_code::invalid_argument, "mod: division by zero");
     #endif
-    return x - y * std::floor(x / y);
+    return detail::floored_mod(x, y);
 }
 
 // Vector version (pointwise)
-template<typename T, size_t N>
-inline vector<T, N> mod(const vector<T, N>& v, T divisor) {
+template<typename T, size_t N, typename S>
+    requires detail::scalar_for<S, T>
+inline vector<T, N> mod(const vector<T, N>& v, S divisor) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K d = detail::to<K>(divisor);
     #ifdef EULER_DEBUG
-    EULER_CHECK(divisor != T(0), error_code::invalid_argument, "mod: division by zero");
+    EULER_CHECK(d != K(0), error_code::invalid_argument, "mod: division by zero");
     #endif
     vector<T, N> result;
     for (size_t i = 0; i < N; ++i) {
-        result[i] = v[i] - divisor * std::floor(v[i] / divisor);
+        result[i] = detail::to<T>(detail::floored_mod(detail::to<K>(v[i]), d));
     }
     return result;
 }
@@ -625,30 +557,24 @@ inline vector<T, N> mod(const vector<T, N>& v1, const vector<T, N>& v2) {
         #ifdef EULER_DEBUG
         EULER_CHECK(v2[i] != T(0), error_code::invalid_argument, "mod: division by zero at index ", i);
         #endif
-        result[i] = v1[i] - v2[i] * std::floor(v1[i] / v2[i]);
+        result[i] = detail::floored_mod(v1[i], v2[i]);
     }
     return result;
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> mod(const matrix<T, M, N>& m, T divisor) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM, typename S>
+    requires detail::scalar_for<S, T>
+inline matrix<T, M, N, CM> mod(const matrix<T, M, N, CM>& m, S divisor) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K d = detail::to<K>(divisor);
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
-            result(i, j) = m(i, j) - divisor * std::floor(m(i, j) / divisor);
+            result(i, j) = detail::to<T>(detail::floored_mod(detail::to<K>(m(i, j)), d));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T, typename U>
-inline auto mod(const expression<Derived, T>& expr, U divisor) {
-    return make_unary_expression(expr.self(), [divisor](const auto& x) { 
-        using std::floor;
-        return x - divisor * floor(x / divisor);
-    });
 }
 
 // ----------------------------------------------------------------------------
@@ -665,34 +591,34 @@ inline auto fmod(T x, T y) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
 }
 
 // Vector version (pointwise)
-template<typename T, size_t N>
-inline vector<T, N> fmod(const vector<T, N>& v, T divisor) {
+template<typename T, size_t N, typename S>
+    requires detail::scalar_for<S, T>
+inline vector<T, N> fmod(const vector<T, N>& v, S divisor) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K d = detail::to<K>(divisor);
     #ifdef EULER_DEBUG
-    EULER_CHECK(divisor != T(0), error_code::invalid_argument, "fmod: division by zero");
+    EULER_CHECK(d != K(0), error_code::invalid_argument, "fmod: division by zero");
     #endif
     vector<T, N> result;
     for (size_t i = 0; i < N; ++i) {
-        result[i] = std::fmod(v[i], divisor);
+        result[i] = detail::to<T>(std::fmod(detail::to<K>(v[i]), d));
     }
     return result;
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> fmod(const matrix<T, M, N>& m, T divisor) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM, typename S>
+    requires detail::scalar_for<S, T>
+inline matrix<T, M, N, CM> fmod(const matrix<T, M, N, CM>& m, S divisor) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K d = detail::to<K>(divisor);
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
-            result(i, j) = std::fmod(m(i, j), divisor);
+            result(i, j) = detail::to<T>(std::fmod(detail::to<K>(m(i, j)), d));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T, typename U>
-inline auto fmod(const expression<Derived, T>& expr, U divisor) {
-    return make_unary_expression(expr.self(), [divisor](const auto& x) { return std::fmod(x, divisor); });
 }
 
 // ============================================================================
@@ -720,24 +646,15 @@ inline vector<T, N> sign(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> sign(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> sign(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = sign(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto sign(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) {
-        using value_type = std::decay_t<decltype(x)>;
-        return (x > value_type(0)) - (x < value_type(0));
-    });
 }
 
 // ----------------------------------------------------------------------------
@@ -751,11 +668,14 @@ inline auto step(T edge, T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
 }
 
 // Vector version (pointwise)
-template<typename T, size_t N>
-inline vector<T, N> step(T edge, const vector<T, N>& v) {
+template<typename T, size_t N, typename S>
+    requires detail::scalar_for<S, T>
+inline vector<T, N> step(S edge, const vector<T, N>& v) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K threshold = detail::to<K>(edge);
     vector<T, N> result;
     for (size_t i = 0; i < N; ++i) {
-        result[i] = step(edge, v[i]);
+        result[i] = detail::to<K>(v[i]) < threshold ? T(0) : T(1);
     }
     return result;
 }
@@ -771,24 +691,18 @@ inline vector<T, N> step(const vector<T, N>& edge, const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> step(T edge, const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM, typename S>
+    requires detail::scalar_for<S, T>
+inline matrix<T, M, N, CM> step(S edge, const matrix<T, M, N, CM>& m) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K threshold = detail::to<K>(edge);
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
-            result(i, j) = step(edge, m(i, j));
+            result(i, j) = detail::to<K>(m(i, j)) < threshold ? T(0) : T(1);
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T, typename U>
-inline auto step(U edge, const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [edge](const auto& x) {
-        using value_type = std::decay_t<decltype(x)>;
-        return x < edge ? value_type(0) : value_type(1);
-    });
 }
 
 // ============================================================================
@@ -824,26 +738,15 @@ inline vector<T, N> saturate(const vector<T, N>& v) {
 }
 
 // Matrix version
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> saturate(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> saturate(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = saturate(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto saturate(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) {
-        using std::min;
-        using std::max;
-        using value_type = std::decay_t<decltype(x)>;
-        return min(max(x, value_type(0)), value_type(1));
-    });
 }
 
 // Reciprocal function
@@ -869,9 +772,9 @@ inline vector<T, N> rcp(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> rcp(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> rcp(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             #ifdef EULER_DEBUG
@@ -881,15 +784,6 @@ inline matrix<T, M, N> rcp(const matrix<T, M, N>& m) {
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto rcp(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) {
-        using value_type = std::decay_t<decltype(x)>;
-        return value_type(1) / x;
-    });
 }
 
 // ============================================================================
@@ -913,21 +807,15 @@ inline vector<T, N> log1p(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> log1p(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> log1p(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::log1p(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto log1p(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::log1p(x); });
 }
 
 // exp(x) - 1 for small x
@@ -947,21 +835,15 @@ inline vector<T, N> expm1(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> expm1(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> expm1(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::expm1(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto expm1(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::expm1(x); });
 }
 
 // ============================================================================
@@ -985,21 +867,15 @@ inline vector<T, N> abs(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> abs(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> abs(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::abs(m(i, j));
         }
     }
     return result;
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto abs(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr.self(), [](const auto& x) { return std::abs(x); });
 }
 
 // ============================================================================
@@ -1027,25 +903,30 @@ inline vector<T, N> min(const vector<T, N>& a, const vector<T, N>& b) {
 }
 
 // Vector-scalar version
-template<typename T, size_t N>
-inline vector<T, N> min(const vector<T, N>& v, T value) {
+template<typename T, size_t N, typename S>
+    requires detail::scalar_for<S, T>
+inline vector<T, N> min(const vector<T, N>& v, S value) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(value);
     vector<T, N> result;
     for (size_t i = 0; i < N; ++i) {
-        result[i] = min(v[i], value);
+        const K x = detail::to<K>(v[i]);
+        result[i] = detail::to<T>(x < k ? x : k);
     }
     return result;
 }
 
 // Scalar-vector version
-template<typename T, size_t N>
-inline vector<T, N> min(T value, const vector<T, N>& v) {
+template<typename T, size_t N, typename S>
+    requires detail::scalar_for<S, T>
+inline vector<T, N> min(S value, const vector<T, N>& v) {
     return min(v, value);
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> min(const matrix<T, M, N>& a, const matrix<T, M, N>& b) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> min(const matrix<T, M, N, CM>& a, const matrix<T, M, N, CM>& b) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = min(a(i, j), b(i, j));
@@ -1055,41 +936,26 @@ inline matrix<T, M, N> min(const matrix<T, M, N>& a, const matrix<T, M, N>& b) {
 }
 
 // Matrix-scalar version
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> min(const matrix<T, M, N>& m, T value) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM, typename S>
+    requires detail::scalar_for<S, T>
+inline matrix<T, M, N, CM> min(const matrix<T, M, N, CM>& m, S value) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(value);
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
-            result(i, j) = min(m(i, j), value);
+            const K x = detail::to<K>(m(i, j));
+            result(i, j) = detail::to<T>(x < k ? x : k);
         }
     }
     return result;
 }
 
 // Scalar-matrix version
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> min(T value, const matrix<T, M, N>& m) {
+template<typename T, size_t M, size_t N, bool CM, typename S>
+    requires detail::scalar_for<S, T>
+inline matrix<T, M, N, CM> min(S value, const matrix<T, M, N, CM>& m) {
     return min(m, value);
-}
-
-// Expression template version (binary)
-template<typename Derived1, typename T1, typename Derived2, typename T2>
-inline auto min(const expression<Derived1, T1>& expr1, const expression<Derived2, T2>& expr2) {
-    return make_binary_expression(expr1.self(), expr2.self(), 
-                                  [](const auto& a, const auto& b) { return min(a, b); });
-}
-
-// Expression-scalar version
-template<typename Derived, typename T, typename U>
-inline auto min(const expression<Derived, T>& expr, U value) {
-    return make_unary_expression(expr.self(), 
-                                 [value](const auto& x) { return min(x, value); });
-}
-
-// Scalar-expression version
-template<typename U, typename Derived, typename T>
-inline auto min(U value, const expression<Derived, T>& expr) {
-    return min(expr, value);
 }
 
 // ----------------------------------------------------------------------------
@@ -1113,25 +979,30 @@ inline vector<T, N> max(const vector<T, N>& a, const vector<T, N>& b) {
 }
 
 // Vector-scalar version
-template<typename T, size_t N>
-inline vector<T, N> max(const vector<T, N>& v, T value) {
+template<typename T, size_t N, typename S>
+    requires detail::scalar_for<S, T>
+inline vector<T, N> max(const vector<T, N>& v, S value) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(value);
     vector<T, N> result;
     for (size_t i = 0; i < N; ++i) {
-        result[i] = max(v[i], value);
+        const K x = detail::to<K>(v[i]);
+        result[i] = detail::to<T>(x > k ? x : k);
     }
     return result;
 }
 
 // Scalar-vector version
-template<typename T, size_t N>
-inline vector<T, N> max(T value, const vector<T, N>& v) {
+template<typename T, size_t N, typename S>
+    requires detail::scalar_for<S, T>
+inline vector<T, N> max(S value, const vector<T, N>& v) {
     return max(v, value);
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> max(const matrix<T, M, N>& a, const matrix<T, M, N>& b) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> max(const matrix<T, M, N, CM>& a, const matrix<T, M, N, CM>& b) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = max(a(i, j), b(i, j));
@@ -1141,66 +1012,36 @@ inline matrix<T, M, N> max(const matrix<T, M, N>& a, const matrix<T, M, N>& b) {
 }
 
 // Matrix-scalar version
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> max(const matrix<T, M, N>& m, T value) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM, typename S>
+    requires detail::scalar_for<S, T>
+inline matrix<T, M, N, CM> max(const matrix<T, M, N, CM>& m, S value) {
+    using K = detail::scalar_compute_t<T, S>;
+    const K k = detail::to<K>(value);
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
-            result(i, j) = max(m(i, j), value);
+            const K x = detail::to<K>(m(i, j));
+            result(i, j) = detail::to<T>(x > k ? x : k);
         }
     }
     return result;
 }
 
 // Scalar-matrix version
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> max(T value, const matrix<T, M, N>& m) {
+template<typename T, size_t M, size_t N, bool CM, typename S>
+    requires detail::scalar_for<S, T>
+inline matrix<T, M, N, CM> max(S value, const matrix<T, M, N, CM>& m) {
     return max(m, value);
 }
 
-// Expression template version (binary)
-template<typename Derived1, typename T1, typename Derived2, typename T2>
-inline auto max(const expression<Derived1, T1>& expr1, const expression<Derived2, T2>& expr2) {
-    return make_binary_expression(expr1.self(), expr2.self(), 
-                                  [](const auto& a, const auto& b) { return max(a, b); });
-}
-
-// Expression-scalar version
-template<typename Derived, typename T, typename U>
-inline auto max(const expression<Derived, T>& expr, U value) {
-    return make_unary_expression(expr.self(), 
-                                 [value](const auto& x) { return max(x, value); });
-}
-
-// Scalar-expression version
-template<typename U, typename Derived, typename T>
-inline auto max(U value, const expression<Derived, T>& expr) {
-    return max(expr, value);
-}
-
 // ============================================================================
-// Operator overloads to resolve ambiguities
+// Element-wise power operator
 // ============================================================================
 
-// Specialization for scalar / vector to resolve ambiguity
-template<typename T, size_t N>
-inline vector<T, N> operator/(T s, const vector<T, N>& v) {
-    vector<T, N> result;
-    for (size_t i = 0; i < N; ++i) {
-        result[i] = s / v[i];
-    }
-    return result;
-}
-
-// Specialization for scalar ^ vector (power) to resolve ambiguity
-template<typename T, size_t N>
-inline vector<T, N> operator^(T base, const vector<T, N>& exponent) {
-    return pow(base, exponent);
-}
-
-// Specialization for vector ^ scalar (power) to resolve ambiguity
-template<typename T, size_t N>
-inline vector<T, N> operator^(const vector<T, N>& base, T exponent) {
+/// pow(base, exponent): `^` is element-wise power here, not exclusive or.
+template<typename T, size_t N, typename S>
+    requires std::is_arithmetic_v<S>
+inline vector<T, N> operator^(const vector<T, N>& base, S exponent) {
     return pow(base, exponent);
 }
 

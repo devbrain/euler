@@ -1,7 +1,6 @@
 #include <doctest/doctest.h>
 #include <euler/vector/vector.hh>
 #include <euler/vector/vector_ops.hh>
-#include <euler/vector/vector_expr.hh>
 
 TEST_CASE("euler::vector orthonormalization") {
     using namespace euler;

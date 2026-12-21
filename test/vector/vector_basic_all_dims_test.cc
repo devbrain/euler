@@ -258,11 +258,6 @@ TEST_CASE("euler::vector type traits - all dimensions") {
     static_assert(is_vector_v<vector<float, 2>>);
     static_assert(is_vector_v<vector<float, 3>>);
     static_assert(is_vector_v<vector<float, 4>>);
-    
-    // Test expression vector size
-    static_assert(expression_vector_size_v<vec2<float>> == 2);
-    static_assert(expression_vector_size_v<vec3<float>> == 3);
-    static_assert(expression_vector_size_v<vec4<float>> == 4);
 }
 
 // Test conversions between vector types

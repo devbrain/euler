@@ -1,28 +1,24 @@
 #include <doctest/doctest.h>
 #include <euler/core/traits.hh>
-#include <euler/core/expression.hh>
 
-// Matrix is now fully defined in matrix/matrix.hh
 #include <euler/matrix/matrix.hh>
+#include <euler/vector/vector.hh>
 
-TEST_CASE("euler::is_expression trait") {
+TEST_CASE("euler::matrix_like and vector_like") {
     using namespace euler;
-    
-    SUBCASE("expression detection") {
-        // Note: matrix<float, 3, 3> will be an expression once we implement it in Phase 2
-        // Test with various expression types
-        using scalar_expr = scalar_expression<float>;
-        using binary_expr = binary_expression<scalar_expr, scalar_expr, ops::plus>;
-        
-        // Check that these types inherit from expression
-        CHECK(std::is_base_of_v<expression<scalar_expr, float>, scalar_expr>);
-        CHECK(std::is_base_of_v<expression<binary_expr, float>, binary_expr>);
-        
-        // For now, skip is_expression_v checks until we understand why they fail
-        CHECK(!is_expression_v<float>);
-        CHECK(!is_expression_v<int>);
-        CHECK(!is_expression_v<void>);
-    }
+
+    CHECK(matrix_like<matrix<float, 3, 3>>);
+    CHECK(matrix_like<vector<float, 3>>);
+    CHECK(matrix_like<column_vector<float, 3>>);
+    CHECK(matrix_like<row_vector<float, 3>>);
+    CHECK(!matrix_like<float>);
+
+    CHECK(vector_like<vector<float, 3>>);
+    CHECK(vector_like<row_vector<float, 3>>);
+    CHECK(vector_like<matrix<float, 3, 1>>);
+    CHECK(vector_like<matrix<float, 1, 4>>);
+    CHECK(!vector_like<matrix<float, 3, 3>>);
+    CHECK(!vector_like<float>);
 }
 
 TEST_CASE("euler::is_matrix trait") {

@@ -262,7 +262,7 @@ TEST_CASE("Basic math functions - Special functions") {
     }
 }
 
-TEST_CASE("Basic math functions - Expression templates") {
+TEST_CASE("Basic math functions - Formulas") {
     SUBCASE("Chained operations") {
         vec3f v(1.0f, 4.0f, 9.0f);
         
@@ -277,7 +277,7 @@ TEST_CASE("Basic math functions - Expression templates") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Complex expression with multiple functions") {
+    SUBCASE("Complex formula with multiple functions") {
         vec3f a(0.5f, 1.0f, 1.5f);
         vec3f b(2.0f, 3.0f, 4.0f);
         
@@ -363,7 +363,7 @@ TEST_CASE("Basic math functions - Absolute value") {
         CHECK(approx_equal(result(1, 2), 0.0f));
     }
     
-    SUBCASE("Expression template absolute value") {
+    SUBCASE("Formula absolute value") {
         vec3f a(-1.0f, 2.0f, -3.0f);
         vec3f b(4.0f, -5.0f, 6.0f);
         
@@ -424,7 +424,7 @@ TEST_CASE("Basic math functions - Minimum") {
         CHECK(approx_equal(result(1, 1), 2.0f));
     }
     
-    SUBCASE("Expression template minimum") {
+    SUBCASE("Formula minimum") {
         vec3f a(1.0f, 5.0f, 3.0f);
         vec3f b(2.0f, 3.0f, 4.0f);
         vec3f c(0.5f, 6.0f, 2.0f);
@@ -488,7 +488,7 @@ TEST_CASE("Basic math functions - Maximum") {
         CHECK(approx_equal(result(1, 1), 2.5f));
     }
     
-    SUBCASE("Expression template maximum") {
+    SUBCASE("Formula maximum") {
         vec3f a(1.0f, 5.0f, 3.0f);
         vec3f b(2.0f, 3.0f, 4.0f);
         vec3f c(0.5f, 6.0f, 2.0f);

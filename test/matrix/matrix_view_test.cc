@@ -212,7 +212,7 @@ TEST_CASE("euler::matrix_view strides") {
 TEST_CASE("euler::matrix_view assignment") {
     using namespace euler;
     
-    SUBCASE("assign from expression") {
+    SUBCASE("assign from a formula") {
         matrix<float, 3, 3> m = matrix<float, 3, 3>::zero();
         matrix_view<float> view(m);
         

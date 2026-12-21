@@ -29,14 +29,14 @@ int main() {
     const int iterations = 5000;
 #endif
     
-    // Test expression template multiplication
+    // Test operator* multiplication
     auto start = std::chrono::high_resolution_clock::now();
     matrix4<float> result1;
     for (int i = 0; i < iterations; ++i) {
-        result1 = a * b;  // Uses expression templates
+        result1 = a * b;
     }
     auto end = std::chrono::high_resolution_clock::now();
-    auto expr_time = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+    auto operator_time = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
     
     // Test specialized multiplication
     start = std::chrono::high_resolution_clock::now();
@@ -47,24 +47,13 @@ int main() {
     end = std::chrono::high_resolution_clock::now();
     auto specialized_time = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
     
-    // Test direct multiplication
-    start = std::chrono::high_resolution_clock::now();
-    matrix4<float> result3;
-    for (int i = 0; i < iterations; ++i) {
-        result3 = multiply_direct(a, b);  // Should use SIMD internally
-    }
-    end = std::chrono::high_resolution_clock::now();
-    auto direct_time = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-    
-    std::cout << "Expression template time: " << expr_time << " us" << std::endl;
+    std::cout << "operator* time: " << operator_time << " us" << std::endl;
     std::cout << "Specialized multiply time: " << specialized_time << " us" << std::endl;
-    std::cout << "Direct multiply time: " << direct_time << " us" << std::endl;
     
     // Verify results are the same
     std::cout << "\nResult verification:" << std::endl;
     std::cout << "result1(0,0) = " << result1(0,0) << std::endl;
     std::cout << "result2(0,0) = " << result2(0,0) << std::endl;
-    std::cout << "result3(0,0) = " << result3(0,0) << std::endl;
     
     return 0;
 }

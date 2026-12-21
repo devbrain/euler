@@ -39,13 +39,13 @@ TEST_CASE("Vector output operator") {
         CHECK(oss.str() == "(1.1, 2.2, 3.3, 4.4, 5.5)");
     }
     
-    SUBCASE("Vector expressions") {
+    SUBCASE("Results of vector operations") {
         vector<float, 3> a(1, 2, 3);
         vector<float, 3> b(4, 5, 6);
         
         std::ostringstream oss;
         
-        // Test expression output
+        // Print the result of an operation
         oss << (a + b);
         CHECK(oss.str() == "(5, 7, 9)");
         
@@ -58,17 +58,17 @@ TEST_CASE("Vector output operator") {
         CHECK(oss.str() == "(-3, -3, -3)");
     }
     
-    SUBCASE("Complex vector expressions") {
+    SUBCASE("Results of vector functions") {
         vector<float, 3> a(1, 0, 0);
         vector<float, 3> b(0, 1, 0);
         
         std::ostringstream oss;
         
-        // Cross product expression
+        // Cross product
         oss << cross(a, b);
         CHECK(oss.str() == "(0, 0, 1)");
         
-        // Normalized expression
+        // Normalized
         oss.str("");
         vector<float, 3> v(3, 4, 0);
         oss << normalize(v);
@@ -118,7 +118,7 @@ TEST_CASE("Matrix output operator") {
         CHECK(oss.str() == "[[1, 2],\n [3, 4],\n [5, 6]]");
     }
     
-    SUBCASE("Matrix expressions") {
+    SUBCASE("Results of matrix operations") {
         matrix<float, 2, 2> a = matrix<float, 2, 2>::from_row_major({
             1, 2,
             3, 4
@@ -131,16 +131,16 @@ TEST_CASE("Matrix output operator") {
         
         std::ostringstream oss;
         
-        // Addition expression
+        // Addition
         oss << (a + b);
         CHECK(oss.str() == "[[ 6,  8],\n [10, 12]]");
         
-        // Scalar multiplication expression
+        // Scalar multiplication
         oss.str("");
         oss << (2.0f * a);
         CHECK(oss.str() == "[[2, 4],\n [6, 8]]");
         
-        // Transpose expression
+        // Transpose
         oss.str("");
         oss << transpose(a);
         CHECK(oss.str() == "[[1, 3],\n [2, 4]]");
@@ -205,7 +205,7 @@ TEST_CASE("Angle output operators") {
     }
 }
 
-TEST_CASE("Mixed expression output") {
+TEST_CASE("Mixed operation output") {
     SUBCASE("Matrix-vector multiplication") {
         matrix<float, 3, 3> m = matrix<float, 3, 3>::from_row_major({
             1, 0, 0,
@@ -220,18 +220,18 @@ TEST_CASE("Mixed expression output") {
         CHECK(oss.str() == "(1, 2, 3)");
     }
     
-    SUBCASE("Complex nested expressions") {
+    SUBCASE("Nested formulas") {
         vector<float, 3> a(1, 2, 3);
         vector<float, 3> b(4, 5, 6);
         vector<float, 3> c(7, 8, 9);
         
         std::ostringstream oss;
         
-        // Complex expression
+        // A formula
         oss << (2.0f * a + 3.0f * b - c);
         CHECK(oss.str() == "(7, 11, 15)");
         
-        // Very complex expression
+        // Nested functions
         oss.str("");
         oss << normalize(cross(a, b) + c);
         // cross(a, b) = (-3, 6, -3), + c = (4, 14, 6), normalized
@@ -269,15 +269,6 @@ TEST_CASE("Edge cases and safety") {
         std::ostringstream oss;
         oss << m;
         CHECK(oss.str() == "[[42]]");
-    }
-    
-    SUBCASE("Expression with dynamic size (scalar expression)") {
-        // Scalar expressions have dynamic size (0x0)
-        auto scalar_expr = scalar_expression<float>(5.0f);
-        
-        std::ostringstream oss;
-        oss << scalar_expr;
-        CHECK(oss.str() == "<expression>"); // Safe fallback for dynamic size
     }
 }
 

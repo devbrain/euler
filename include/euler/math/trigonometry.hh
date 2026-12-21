@@ -2,16 +2,13 @@
 
 #include <euler/core/types.hh>
 #include <euler/core/traits.hh>
-#include <euler/core/expression.hh>
 #include <euler/core/error.hh>
 #include <euler/angles/angle.hh>
 #include <euler/angles/degree.hh>
 #include <euler/angles/radian.hh>
 #include <euler/angles/angle_traits.hh>
 #include <euler/vector/vector.hh>
-#include <euler/vector/vector_expr.hh>
 #include <euler/matrix/matrix.hh>
-#include <euler/matrix/matrix_expr.hh>
 #include <euler/complex/complex.hh>
 #include <cmath>
 
@@ -64,9 +61,9 @@ inline vector<T, N> sin(const vector<angle<T, Unit>, N>& angles) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> sin(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> sin(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::sin(m(i, j));
@@ -82,12 +79,6 @@ inline complex<T> sin(const complex<T>& z) {
     T real_part = std::sin(z.real()) * std::cosh(z.imag());
     T imag_part = std::cos(z.real()) * std::sinh(z.imag());
     return complex<T>(real_part, imag_part);
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto sin(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::sin(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -133,9 +124,9 @@ inline vector<T, N> cos(const vector<angle<T, Unit>, N>& angles) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> cos(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> cos(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::cos(m(i, j));
@@ -151,12 +142,6 @@ inline complex<T> cos(const complex<T>& z) {
     T real_part = std::cos(z.real()) * std::cosh(z.imag());
     T imag_part = -std::sin(z.real()) * std::sinh(z.imag());
     return complex<T>(real_part, imag_part);
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto cos(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::cos(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -202,9 +187,9 @@ inline vector<T, N> tan(const vector<angle<T, Unit>, N>& angles) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> tan(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> tan(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::tan(m(i, j));
@@ -218,12 +203,6 @@ inline matrix<T, M, N> tan(const matrix<T, M, N>& m) {
 template<typename T>
 inline complex<T> tan(const complex<T>& z) {
     return sin(z) / cos(z);
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto tan(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::tan(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -277,9 +256,9 @@ inline vector<radian<T>, N> asin(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise, returns matrix of radians)
-template<typename T, size_t M, size_t N>
-inline matrix<radian<T>, M, N> asin(const matrix<T, M, N>& m) {
-    matrix<radian<T>, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<radian<T>, M, N, CM> asin(const matrix<T, M, N, CM>& m) {
+    matrix<radian<T>, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             EULER_CHECK(m(i, j) >= T(-1) && m(i, j) <= T(1), error_code::invalid_argument, "asin: argument at (", i, ",", j, "): ", m(i, j), " outside [-1, 1]");
@@ -318,9 +297,9 @@ inline vector<radian<T>, N> acos(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise, returns matrix of radians)
-template<typename T, size_t M, size_t N>
-inline matrix<radian<T>, M, N> acos(const matrix<T, M, N>& m) {
-    matrix<radian<T>, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<radian<T>, M, N, CM> acos(const matrix<T, M, N, CM>& m) {
+    matrix<radian<T>, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             EULER_CHECK(m(i, j) >= T(-1) && m(i, j) <= T(1), error_code::invalid_argument, "acos: argument at (", i, ",", j, "): ", m(i, j), " outside [-1, 1]");
@@ -357,9 +336,9 @@ inline vector<radian<T>, N> atan(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise, returns matrix of radians)
-template<typename T, size_t M, size_t N>
-inline matrix<radian<T>, M, N> atan(const matrix<T, M, N>& m) {
-    matrix<radian<T>, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<radian<T>, M, N, CM> atan(const matrix<T, M, N, CM>& m) {
+    matrix<radian<T>, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = atan(m(i, j));
@@ -425,9 +404,9 @@ inline vector<T, N> sinh(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> sinh(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> sinh(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::sinh(m(i, j));
@@ -443,12 +422,6 @@ inline complex<T> sinh(const complex<T>& z) {
     T real_part = std::sinh(z.real()) * std::cos(z.imag());
     T imag_part = std::cosh(z.real()) * std::sin(z.imag());
     return complex<T>(real_part, imag_part);
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto sinh(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::sinh(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -472,9 +445,9 @@ inline vector<T, N> cosh(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> cosh(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> cosh(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::cosh(m(i, j));
@@ -490,12 +463,6 @@ inline complex<T> cosh(const complex<T>& z) {
     T real_part = std::cosh(z.real()) * std::cos(z.imag());
     T imag_part = std::sinh(z.real()) * std::sin(z.imag());
     return complex<T>(real_part, imag_part);
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto cosh(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::cosh(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -519,9 +486,9 @@ inline vector<T, N> tanh(const vector<T, N>& v) {
 }
 
 // Matrix version (pointwise)
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> tanh(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> tanh(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::tanh(m(i, j));
@@ -535,12 +502,6 @@ inline matrix<T, M, N> tanh(const matrix<T, M, N>& m) {
 template<typename T>
 inline complex<T> tanh(const complex<T>& z) {
     return sinh(z) / cosh(z);
-}
-
-// Expression template version
-template<typename Derived, typename T>
-inline auto tanh(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::tanh(x); });
 }
 
 // ----------------------------------------------------------------------------
@@ -598,9 +559,9 @@ inline vector<T, N> atanh(const vector<T, N>& v) {
 }
 
 // Matrix versions for inverse hyperbolic functions
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> asinh(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> asinh(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             result(i, j) = std::asinh(m(i, j));
@@ -609,9 +570,9 @@ inline matrix<T, M, N> asinh(const matrix<T, M, N>& m) {
     return result;
 }
 
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> acosh(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> acosh(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             EULER_CHECK(m(i, j) >= T(1), error_code::invalid_argument, "acosh: argument at (", i, ",", j, "): ", m(i, j), " must be >= 1");
@@ -621,9 +582,9 @@ inline matrix<T, M, N> acosh(const matrix<T, M, N>& m) {
     return result;
 }
 
-template<typename T, size_t M, size_t N>
-inline matrix<T, M, N> atanh(const matrix<T, M, N>& m) {
-    matrix<T, M, N> result;
+template<typename T, size_t M, size_t N, bool CM>
+inline matrix<T, M, N, CM> atanh(const matrix<T, M, N, CM>& m) {
+    matrix<T, M, N, CM> result;
     for (size_t i = 0; i < M; ++i) {
         for (size_t j = 0; j < N; ++j) {
             EULER_CHECK(m(i, j) > T(-1) && m(i, j) < T(1), error_code::invalid_argument, "atanh: argument at (", i, ",", j, "): ", m(i, j), " must be in (-1, 1)");
@@ -631,22 +592,6 @@ inline matrix<T, M, N> atanh(const matrix<T, M, N>& m) {
         }
     }
     return result;
-}
-
-// Expression template versions for inverse hyperbolic functions
-template<typename Derived, typename T>
-inline auto asinh(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::asinh(x); });
-}
-
-template<typename Derived, typename T>
-inline auto acosh(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::acosh(x); });
-}
-
-template<typename Derived, typename T>
-inline auto atanh(const expression<Derived, T>& expr) {
-    return make_unary_expression(expr, [](const auto& x) { return std::atanh(x); });
 }
 
 // ============================================================================

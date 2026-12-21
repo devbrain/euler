@@ -1,6 +1,5 @@
 #include <euler/matrix/matrix.hh>
 #include <euler/matrix/matrix_ops.hh>
-#include <euler/matrix/matrix_expr.hh>
 #include <euler/core/approx_equal.hh>
 #include <doctest/doctest.h>
 
@@ -23,22 +22,22 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         // Both should give the same result
         CHECK(approx_equal(ABC_lr, ABC_rl));
         
-        // Test lazy evaluation - the entire chain as one expression
-        auto ABC_lazy = A * B * C;
-        CHECK(approx_equal(ABC_lazy, ABC_lr));
+        // The whole chain in one statement
+        auto ABC_chain = A * B * C;
+        CHECK(approx_equal(ABC_chain, ABC_lr));
         
         // Verify the result dimensions
-        CHECK(expression_traits<decltype(ABC_lazy)>::rows == 2);
-        CHECK(expression_traits<decltype(ABC_lazy)>::cols == 2);
+        CHECK(decltype(ABC_chain)::rows == 2);
+        CHECK(decltype(ABC_chain)::cols == 2);
         
-        // Verify the lazy evaluation result
-        matrix<float, 2, 2> lazy_result = ABC_lazy;
+        // Verify the chain's result
+        matrix<float, 2, 2> chain_result = ABC_chain;
         
         // For debugging, let's compute step by step
         matrix<float, 2, 4> AB_manual = A * B;
         matrix<float, 2, 2> ABC_manual = AB_manual * C;
         
-        CHECK(approx_equal(lazy_result, ABC_manual));
+        CHECK(approx_equal(chain_result, ABC_manual));
     }
     
     SUBCASE("Vector-Matrix multiplication chains") {
@@ -51,8 +50,8 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         // Chain: row_vec * M1 * M2 * col_vec -> scalar (1x1)
         auto result = row_vec * M1 * M2 * col_vec;
         
-        CHECK(expression_traits<decltype(result)>::rows == 1);
-        CHECK(expression_traits<decltype(result)>::cols == 1);
+        CHECK(decltype(result)::rows == 1);
+        CHECK(decltype(result)::cols == 1);
         
         // Compute expected value step by step for verification
         auto temp1 = row_vec * M1;  // 1x4
@@ -71,8 +70,8 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         // Chain: A * B * C * D -> 2x2
         auto result = A * B * C * D;
         
-        CHECK(expression_traits<decltype(result)>::rows == 2);
-        CHECK(expression_traits<decltype(result)>::cols == 2);
+        CHECK(decltype(result)::rows == 2);
+        CHECK(decltype(result)::cols == 2);
         
         // Test associativity
         auto result_lr = ((A * B) * C) * D;
@@ -94,13 +93,12 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         // Chain: A * B * C * D * E -> 1x1 (scalar result)
         auto result = A * B * C * D * E;
         
-        CHECK(expression_traits<decltype(result)>::rows == 1);
-        CHECK(expression_traits<decltype(result)>::cols == 1);
+        CHECK(decltype(result)::rows == 1);
+        CHECK(decltype(result)::cols == 1);
         
-        // Verify it's truly lazy - check type is an expression
+        // The product is a value
         using result_type = decltype(result);
-        CHECK(is_matrix_expression_v<result_type>);
-        CHECK(!is_matrix_v<result_type>);
+        CHECK(matrix_like<result_type>);
     }
     
     SUBCASE("Chain with transposes") {
@@ -111,15 +109,15 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         // Chain: A^T * B * C -> 2x2
         auto result = transpose(A) * B * C;
         
-        CHECK(expression_traits<decltype(result)>::rows == 2);
-        CHECK(expression_traits<decltype(result)>::cols == 2);
+        CHECK(decltype(result)::rows == 2);
+        CHECK(decltype(result)::cols == 2);
         
         // Test transpose with chain: (A^T * A) is always symmetric
         auto AT = transpose(A);  // 2x3
         auto ATA = AT * A;       // 2x3 * 3x2 -> 2x2
         
-        CHECK(expression_traits<decltype(ATA)>::rows == 2);
-        CHECK(expression_traits<decltype(ATA)>::cols == 2);
+        CHECK(decltype(ATA)::rows == 2);
+        CHECK(decltype(ATA)::cols == 2);
         
         // Check that A^T * A is symmetric
         matrix<float, 2, 2> ata_concrete = ATA;
@@ -131,11 +129,11 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         matrix<float, 2, 3> B{{1, 2, 3}, {4, 5, 6}};
         matrix<float, 3, 2> C{{1, 2}, {3, 4}, {5, 6}};
         
-        // Complex expression: (2*A) * B * C + A
+        // A formula: (2*A) * B * C + A
         auto result = (2.0f * A) * B * C + A;
         
-        CHECK(expression_traits<decltype(result)>::rows == 2);
-        CHECK(expression_traits<decltype(result)>::cols == 2);
+        CHECK(decltype(result)::rows == 2);
+        CHECK(decltype(result)::cols == 2);
         
         // Manual calculation for verification
         auto temp1 = 2.0f * A * B;  // 2x3
@@ -158,8 +156,8 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Performance test - verify lazy evaluation") {
-        // Create a long chain and verify it's not evaluated until needed
+    SUBCASE("A long chain") {
+        // A long chain of products
         matrix<float, 10, 8> A;
         matrix<float, 8, 6> B;
         matrix<float, 6, 4> C;
@@ -185,11 +183,10 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         // Create the chain
         auto chain = A * B * C * D;
         
-        // Verify it's an expression, not evaluated yet
-        CHECK(is_matrix_expression_v<decltype(chain)>);
-        CHECK(!is_matrix_v<decltype(chain)>);
+        // The product is a value
+        CHECK(matrix_like<decltype(chain)>);
         
-        // Force evaluation
+        // Assign to a declared type
         matrix<float, 10, 2> result = chain;
         
         // Verify dimensions
@@ -210,8 +207,8 @@ TEST_CASE("Matrix multiplication chains with compatible sizes") {
         auto scalar_result = v1 * m1 * m2 * v2;
         
         // The result should be a 1x1 matrix
-        CHECK(expression_traits<decltype(scalar_result)>::rows == 1);
-        CHECK(expression_traits<decltype(scalar_result)>::cols == 1);
+        CHECK(decltype(scalar_result)::rows == 1);
+        CHECK(decltype(scalar_result)::cols == 1);
         
         // Test with explicit parentheses to verify associativity
         auto grouped1 = (v1 * m1) * (m2 * v2);

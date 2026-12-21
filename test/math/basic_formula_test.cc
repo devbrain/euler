@@ -10,14 +10,14 @@
 
 using namespace euler;
 
-TEST_CASE("Math functions expression templates") {
-    SUBCASE("Basic expression composition") {
+TEST_CASE("Math functions formulas") {
+    SUBCASE("Basic formula composition") {
         vec3f v(1.0f, 4.0f, 9.0f);
         
-        // Expression should not be evaluated yet
+        // The formula is computed at once
         auto expr = sqrt(v) + log(v);
-        static_assert(!std::is_same_v<decltype(expr), vec3f>, 
-                      "Should be an expression, not evaluated");
+        static_assert(std::is_same_v<decltype(expr), vec3f>,
+                      "A formula gives a value");
         
         // Evaluation happens here
         vec3f result = expr;
@@ -36,7 +36,7 @@ TEST_CASE("Math functions expression templates") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Complex nested expressions") {
+    SUBCASE("Complex nested formulas") {
         vec3f a(0.5f, 1.0f, 2.0f);
         vec3f b(2.0f, 4.0f, 8.0f);
         
@@ -65,7 +65,7 @@ TEST_CASE("Math functions expression templates") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Expression with trigonometric and basic functions") {
+    SUBCASE("Formula with trigonometric and basic functions") {
         vec3f angles(0.5f, 1.0f, 1.5f);
         
         // log(1 + sin(angles)^2) + sqrt(cos(angles)^2)
@@ -83,7 +83,7 @@ TEST_CASE("Math functions expression templates") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Expression with rounding functions") {
+    SUBCASE("Formula with rounding functions") {
         vec3f v(3.2f, 4.7f, -2.8f);
         
         // floor(v) + fract(v) should equal v
@@ -93,7 +93,7 @@ TEST_CASE("Math functions expression templates") {
         CHECK(approx_equal(result, v, 1e-6f));
     }
     
-    SUBCASE("Expression with min/max/clamp") {
+    SUBCASE("Formula with min/max/clamp") {
         vec3f a(0.5f, 1.5f, 2.5f);
         vec3f b(1.0f, 1.0f, 1.0f);
         
@@ -115,8 +115,8 @@ TEST_CASE("Math functions expression templates") {
     }
 }
 
-TEST_CASE("Math functions matrix expressions") {
-    SUBCASE("Matrix expression templates") {
+TEST_CASE("Math functions matrix formulas") {
+    SUBCASE("Matrix formulas") {
         matrix<float, 2, 2> m;
         m(0, 0) = 1.0f; m(0, 1) = 4.0f;
         m(1, 0) = 9.0f; m(1, 1) = 16.0f;
@@ -162,12 +162,11 @@ TEST_CASE("Math functions matrix expressions") {
 }
 
 TEST_CASE("Math functions performance patterns") {
-    SUBCASE("Single evaluation of complex expression") {
+    SUBCASE("Single evaluation of complex formula") {
         vec4f a(0.1f, 0.2f, 0.3f, 0.4f);
         vec4f b(1.0f, 2.0f, 3.0f, 4.0f);
         vec4f c(0.5f, 0.5f, 0.5f, 0.5f);
         
-        // Store intermediate results to avoid dangling references
         vec4f pow_a = pow(a, 2.0f);
         vec4f b_scaled = b * 0.1f;
         vec4f exp_b = exp(b_scaled);
@@ -184,9 +183,9 @@ TEST_CASE("Math functions performance patterns") {
                    sqrt_c * log_b_plus_1 - 
                    floor_a / ceil_b;
         
-        // Should still be an expression
-        static_assert(!std::is_same_v<decltype(expr), vec4f>, 
-                      "Should be an expression");
+        // The formula is computed at once
+        static_assert(std::is_same_v<decltype(expr), vec4f>,
+                      "A formula gives a value");
         
         // Single evaluation
         vec4f result = expr;
@@ -202,13 +201,13 @@ TEST_CASE("Math functions performance patterns") {
         CHECK(approx_equal(result, expected, 1e-5f));
     }
     
-    SUBCASE("Expression reuse") {
+    SUBCASE("Formula reuse") {
         vec3f v(1.0f, 2.0f, 3.0f);
         
-        // Create expression once
+        // Compute once
         auto expr = sqrt(v) + log(v + 1.0f);
         
-        // Evaluate multiple times
+        // Copy it twice
         vec3f result1 = expr;
         vec3f result2 = expr;
         
@@ -239,7 +238,7 @@ TEST_CASE("Math functions with scalar broadcasting") {
         CHECK(approx_equal(result2, vec3f(4.0f, 16.0f, 256.0f)));
     }
     
-    SUBCASE("Mixed scalar operations in expressions") {
+    SUBCASE("Mixed scalar operations in formulas") {
         vec3f v(1.0f, 2.0f, 3.0f);
         float s = 2.0f;
         

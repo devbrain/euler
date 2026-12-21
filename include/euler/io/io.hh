@@ -165,35 +165,6 @@ inline std::ostream& operator<<(std::ostream& os, const vector<T, N>& v) {
     return os;
 }
 
-// Generic expression output - evaluates and prints based on expression traits
-template<typename Expr, typename T>
-inline auto operator<<(std::ostream& os, const expression<Expr, T>& expr) 
-    -> std::enable_if_t<std::is_base_of_v<expression<Expr, T>, Expr>, std::ostream&>
-{
-    const auto& derived = static_cast<const Expr&>(expr);
-    
-    // Use expression_traits to get dimensions safely
-    using traits = expression_traits<Expr>;
-    
-    if constexpr (traits::rows == 0 || traits::cols == 0) {
-        // Dynamic size or scalar expression - cannot print safely
-        os << "<expression>";
-    } else if constexpr (traits::cols == 1 && traits::rows > 1) {
-        // Column vector - use vector printing
-        detail::pretty_print_vector_func(os, [&](size_t i) { return derived(i, 0); }, traits::rows);
-    } else if constexpr (traits::rows == 1 && traits::cols > 1) {
-        // Row vector - use vector printing
-        detail::pretty_print_vector_func(os, [&](size_t j) { return derived(0, j); }, traits::cols);
-    } else if constexpr (traits::rows == 1 && traits::cols == 1) {
-        // Scalar-like (1x1 matrix)
-        os << derived(0, 0);
-    } else {
-        // General matrix
-        detail::pretty_print_matrix(os, derived, traits::rows, traits::cols);
-    }
-    return os;
-}
-
 // Matrix output operator with pretty printing
 template<typename T, size_t R, size_t C, bool ColumnMajor>
 inline std::ostream& operator<<(std::ostream& os, const matrix<T, R, C, ColumnMajor>& m) {

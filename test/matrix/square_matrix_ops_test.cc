@@ -1,6 +1,5 @@
 #include <euler/matrix/matrix.hh>
 #include <euler/matrix/matrix_ops.hh>
-#include <euler/matrix/matrix_expr.hh>
 #include <doctest/doctest.h>
 #include <cmath>
 
@@ -180,7 +179,7 @@ TEST_CASE("Comprehensive Square Matrix Operations") {
             CHECK(had_expr(1,1) == doctest::Approx(8));   // 2*4
         }
         
-        SUBCASE("Complex Expression Chains") {
+        SUBCASE("Complex Formula Chains") {
             // (A * B + C) * D^T - E / 2
             matrix<float, 2, 2> c{{1, 0}, {0, 1}};  // identity
             matrix<float, 2, 2> d{{1, 2}, {3, 4}};
@@ -432,9 +431,10 @@ TEST_CASE("Comprehensive Square Matrix Operations") {
             // a is symmetric, so a^T = a
             CHECK(approx_equal(at, a));
             
-            // Transpose of expression
+            // Transpose of a difference
             auto expr_t = transpose(a - identity);
-            matrix<float, 4, 4> expected = transpose(matrix<float, 4, 4>(a - identity));
+            matrix<float, 4, 4> diff = a - identity;
+            matrix<float, 4, 4> expected = transpose(diff);
             matrix<float, 4, 4> result = expr_t;
             CHECK(approx_equal(result, expected));
         }
@@ -546,15 +546,16 @@ TEST_CASE("Comprehensive Square Matrix Operations") {
             CHECK(had_div(2,2) == doctest::Approx(1));     // 4/4
             CHECK(had_div(3,3) == doctest::Approx(1));     // 4/4
             
-            // Hadamard with expressions
+            // Hadamard of scaled matrices
             auto had_expr = hadamard(a * 2.0f, c / 2.0f);
-            matrix<float, 4, 4> expected = hadamard(matrix<float, 4, 4>(a * 2.0f), 
-                                                   matrix<float, 4, 4>(c / 2.0f));
+            matrix<float, 4, 4> doubled = a * 2.0f;
+            matrix<float, 4, 4> halved = c / 2.0f;
+            matrix<float, 4, 4> expected = hadamard(doubled, halved);
             matrix<float, 4, 4> result = had_expr;
             CHECK(approx_equal(result, expected));
         }
         
-        SUBCASE("Complex Expression Chains") {
+        SUBCASE("Complex Formula Chains") {
             // Test a complex expression: (A^T * B + I) * C^(-1) - D / 3
             matrix<float, 4, 4> c{
                 {4, 1, 0, 0},
@@ -586,35 +587,34 @@ TEST_CASE("Comprehensive Square Matrix Operations") {
         }
     }
     
-    SUBCASE("Expression Template Verification") {
-        // Verify that operations create expressions, not immediate evaluations
+    SUBCASE("Every operation returns a matrix") {
+        // Every operation computes its result at once
         matrix<float, 2, 2> a{{1, 2}, {3, 4}};
         matrix<float, 2, 2> b{{5, 6}, {7, 8}};
         
-        // All these should be expression types, not matrix types
+        // All these are matrices
         auto add_expr = a + b;
-        static_assert(!std::is_same_v<decltype(add_expr), matrix<float, 2, 2>>);
+        static_assert(std::is_same_v<decltype(add_expr), matrix<float, 2, 2>>);
         
         auto mult_expr = a * b;
-        static_assert(!std::is_same_v<decltype(mult_expr), matrix<float, 2, 2>>);
+        static_assert(std::is_same_v<decltype(mult_expr), matrix<float, 2, 2>>);
         
         auto scalar_expr = a * 2.0f;
-        static_assert(!std::is_same_v<decltype(scalar_expr), matrix<float, 2, 2>>);
+        static_assert(std::is_same_v<decltype(scalar_expr), matrix<float, 2, 2>>);
         
         auto transpose_expr = transpose(a + b);
-        static_assert(!std::is_same_v<decltype(transpose_expr), matrix<float, 2, 2>>);
+        static_assert(std::is_same_v<decltype(transpose_expr), matrix<float, 2, 2>>);
         
         auto inverse_expr = inverse(a);
-        static_assert(!std::is_same_v<decltype(inverse_expr), matrix<float, 2, 2>>);
+        static_assert(std::is_same_v<decltype(inverse_expr), matrix<float, 2, 2>>);
         
         auto hadamard_expr = hadamard(a, b);
-        static_assert(!std::is_same_v<decltype(hadamard_expr), matrix<float, 2, 2>>);
+        static_assert(std::is_same_v<decltype(hadamard_expr), matrix<float, 2, 2>>);
         
-        // Complex expression
+        // A formula
         auto complex_expr = inverse(transpose(a) * b + matrix<float, 2, 2>::identity());
-        static_assert(!std::is_same_v<decltype(complex_expr), matrix<float, 2, 2>>);
+        static_assert(std::is_same_v<decltype(complex_expr), matrix<float, 2, 2>>);
         
-        // Force evaluation
         matrix<float, 2, 2> result = complex_expr;
         
         // Verify it computed correctly by recomputing step by step

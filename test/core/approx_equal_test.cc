@@ -1,8 +1,8 @@
 #include <euler/core/approx_equal.hh>
 #include <euler/vector/vector.hh>
-#include <euler/vector/vector_expr.hh>
+#include <euler/vector/vector_ops.hh>
 #include <euler/matrix/matrix.hh>
-#include <euler/matrix/matrix_expr.hh>
+#include <euler/matrix/matrix_ops.hh>
 #include <doctest/doctest.h>
 
 using namespace euler;
@@ -29,7 +29,7 @@ TEST_CASE("Generic approx_equal function") {
         CHECK(approx_equal(v1, v2));
         CHECK_FALSE(approx_equal(v1, v3));
         
-        // With expressions
+        // With the result of an operation
         auto expr = v1 + v2;
         vector<float, 3> expected{2.0f, 4.0f, 6.0f};
         CHECK(approx_equal(expr, expected));
@@ -43,7 +43,7 @@ TEST_CASE("Generic approx_equal function") {
         CHECK(approx_equal(m1, m2));
         CHECK_FALSE(approx_equal(m1, m3));
         
-        // With expressions
+        // With the result of an operation
         auto expr = m1 + m2;
         matrix<float, 2, 2> expected{{2.0f, 4.0f}, {6.0f, 8.0f}};
         CHECK(approx_equal(expr, expected));
@@ -88,7 +88,7 @@ TEST_CASE("Generic approx_equal function") {
         CHECK(approx_equal(m_col, m_row));
     }
     
-    SUBCASE("Mixed expressions") {
+    SUBCASE("Results of operations") {
         vector<float, 3> v1{1.0f, 2.0f, 3.0f};
         vector<float, 3> v2{0.5f, 1.0f, 1.5f};
         vector<float, 3> expected{1.5f, 3.0f, 4.5f};

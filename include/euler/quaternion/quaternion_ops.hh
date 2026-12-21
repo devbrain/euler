@@ -338,25 +338,5 @@ inline quaternion<T> rotation_between(const vector<T, 3>& from,
     return quaternion<T>::from_vectors(from, to);
 }
 
-// ============================================================================
-// Expression Template Integration
-// ============================================================================
-
-// Make quaternion work with expression templates for component-wise operations
-template<typename T>
-struct expression_traits<quaternion<T>> {
-    using value_type = T;
-    static constexpr size_t rows = 4;
-    static constexpr size_t cols = 1;
-    static constexpr bool row_major = true;
-};
-
-// Component-wise operations for quaternion expressions
-template<typename T>
-inline auto make_quaternion_expression(const quaternion<T>& q) {
-    return make_vector_expression(
-        vector<T, 4>(q.w(), q.x(), q.y(), q.z())
-    );
-}
 
 } // namespace euler

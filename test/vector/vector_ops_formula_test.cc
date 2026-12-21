@@ -1,13 +1,12 @@
 #include <doctest/doctest.h>
 #include <euler/vector/vector.hh>
 #include <euler/vector/vector_ops.hh>
-#include <euler/vector/vector_expr.hh>
 #include <cmath>
 
-TEST_CASE("euler::vector operations with expressions") {
+TEST_CASE("euler::vector operations with formulas") {
     using namespace euler;
     
-    SUBCASE("dot product with expressions") {
+    SUBCASE("dot product with formulas") {
         vec3<float> a(1.0f, 2.0f, 3.0f);
         vec3<float> b(4.0f, 5.0f, 6.0f);
         vec3<float> c(0.5f, 1.0f, 1.5f);
@@ -37,7 +36,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(d5 == doctest::Approx(dot(na, nb)));
     }
     
-    SUBCASE("length operations with expressions") {
+    SUBCASE("length operations with formulas") {
         vec3<float> a(3.0f, 4.0f, 0.0f);
         vec3<float> b(1.0f, 0.0f, 0.0f);
         
@@ -58,7 +57,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(len2 == doctest::Approx(5.0f));
     }
     
-    SUBCASE("normalize with expressions") {
+    SUBCASE("normalize with formulas") {
         vec3<float> a(3.0f, 4.0f, 0.0f);
         vec3<float> b(0.0f, 0.0f, 5.0f);
         
@@ -77,7 +76,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(n1.z() == doctest::Approx(expected_n1.z()));
     }
     
-    SUBCASE("cross product with expressions") {
+    SUBCASE("cross product with formulas") {
         vec3<float> a(1.0f, 0.0f, 0.0f);
         vec3<float> b(0.0f, 1.0f, 0.0f);
         vec3<float> c(0.0f, 0.0f, 1.0f);
@@ -103,7 +102,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(c3.z() == doctest::Approx(1.0f)); // i × j = k
     }
     
-    SUBCASE("reflect with expressions") {
+    SUBCASE("reflect with formulas") {
         vec3<float> incident(1.0f, -1.0f, 0.0f);
         vec3<float> normal(0.0f, 1.0f, 0.0f);
         
@@ -131,7 +130,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(std::abs(angle_in - angle_out) < 0.001f);
     }
     
-    SUBCASE("lerp with expressions") {
+    SUBCASE("lerp with formulas") {
         vec3<float> a(0.0f, 0.0f, 0.0f);
         vec3<float> b(10.0f, 10.0f, 10.0f);
         
@@ -151,7 +150,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(l4.x() == doctest::Approx(2.0f)); // 0.6*0 + 0.4*5
     }
     
-    SUBCASE("distance operations with expressions") {
+    SUBCASE("distance operations with formulas") {
         vec3<float> a(0.0f, 0.0f, 0.0f);
         vec3<float> b(3.0f, 4.0f, 0.0f);
         
@@ -174,7 +173,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(ds2 == doctest::Approx(100.0f));
     }
     
-    SUBCASE("min/max/abs with expressions") {
+    SUBCASE("min/max/abs with formulas") {
         vec3<float> a(1.0f, -2.0f, 3.0f);
         vec3<float> b(-1.0f, 2.0f, 1.0f);
         
@@ -222,7 +221,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(ab2.z() == doctest::Approx(2.0f));
     }
     
-    SUBCASE("clamp with expressions") {
+    SUBCASE("clamp with formulas") {
         vec3<float> v(0.5f, 1.5f, -0.5f);
         vec3<float> min_val(0.0f, 0.0f, 0.0f);
         vec3<float> max_val(1.0f, 1.0f, 1.0f);
@@ -247,7 +246,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(c3.z() == doctest::Approx(0.0f));
     }
     
-    SUBCASE("angle between expressions") {
+    SUBCASE("angle between formulas") {
         vec3<float> a(1.0f, 0.0f, 0.0f);
         vec3<float> b(0.0f, 1.0f, 0.0f);
         vec3<float> c(1.0f, 1.0f, 0.0f);
@@ -264,7 +263,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(a4 == doctest::Approx(constants<float>::half_pi)); // scaling doesn't affect angle
     }
     
-    SUBCASE("project and reject with expressions") {
+    SUBCASE("project and reject with formulas") {
         vec3<float> a(3.0f, 4.0f, 0.0f);
         vec3<float> b(1.0f, 0.0f, 0.0f);
         
@@ -301,7 +300,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(sum.z() == doctest::Approx(a.z()));
     }
     
-    SUBCASE("faceforward with expressions") {
+    SUBCASE("faceforward with formulas") {
         vec3<float> n(0.0f, 1.0f, 0.0f);    // surface normal
         vec3<float> i(1.0f, -1.0f, 0.0f);   // incident ray
         vec3<float> nref(0.0f, 1.0f, 0.0f); // reference normal
@@ -323,7 +322,7 @@ TEST_CASE("euler::vector operations with expressions") {
         CHECK(f4.y() == doctest::Approx(1.0f));
     }
     
-    SUBCASE("complex expression chains") {
+    SUBCASE("complex formula chains") {
         vec3<float> a(1.0f, 0.0f, 0.0f);
         vec3<float> b(0.0f, 1.0f, 0.0f);
         vec3<float> c(0.0f, 0.0f, 1.0f);
@@ -380,22 +379,21 @@ TEST_CASE("euler::vector operations with expressions") {
     }
 }
 
-TEST_CASE("euler::vector operations expression performance") {
+TEST_CASE("euler::vector operations in formulas") {
     using namespace euler;
     
-    SUBCASE("expression templates avoid temporaries") {
+    SUBCASE("a formula of sums and products") {
         vec3<float> a(1.0f, 2.0f, 3.0f);
         vec3<float> b(4.0f, 5.0f, 6.0f);
         vec3<float> c(7.0f, 8.0f, 9.0f);
         
-        // This should create no temporaries until final assignment
         vec3<float> result = a + b + c;
         
         CHECK(result.x() == 12.0f);
         CHECK(result.y() == 15.0f);
         CHECK(result.z() == 18.0f);
         
-        // Complex expression should also avoid temporaries
+        // A nested formula
         vec3<float> complex = normalize(cross(a + b, c - a));
         CHECK(length(complex) == doctest::Approx(1.0f));
     }

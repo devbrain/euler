@@ -1,9 +1,9 @@
 #include <doctest/doctest.h>
 #include <euler/vector/vector.hh>
 #include <euler/vector/vector_ops.hh>
-#include <euler/vector/scalar_vector_expr.hh>
 #include <euler/core/approx_equal.hh>
 #include <cmath>
+#include <type_traits>
 
 using namespace euler;
 
@@ -66,7 +66,7 @@ TEST_CASE("Scalar-vector operations") {
         CHECK(approx_equal(vector<float, 3>(result), expected));
     }
     
-    SUBCASE("Scalar operations with expressions") {
+    SUBCASE("Scalar operations with formulas") {
         vector<float, 3> a{1.0f, 2.0f, 3.0f};
         vector<float, 3> b{2.0f, 3.0f, 4.0f};
         
@@ -80,11 +80,12 @@ TEST_CASE("Scalar-vector operations") {
     SUBCASE("Mixed type scalar operations") {
         vector<float, 3> v{1.0f, 2.0f, 4.0f};
         
-        // Double scalar with float vector
-        auto result = 8.0 / v;  // double / vector<float>
-        vector<double, 3> expected{8.0, 4.0, 2.0};
+        // A double scalar with a float vector gives a float vector
+        auto result = 8.0 / v;
+        static_assert(std::is_same_v<decltype(result), vector<float, 3>>);
+        vector<float, 3> expected{8.0f, 4.0f, 2.0f};
         
-        CHECK(approx_equal(vector<double, 3>(result), expected));
+        CHECK(approx_equal(result, expected));
     }
     
     SUBCASE("Zero handling") {

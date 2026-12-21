@@ -9,22 +9,21 @@
 using namespace euler;
 using namespace euler::literals;
 
-TEST_CASE("Trigonometric expression templates integration") {
-    SUBCASE("Complex mixed expressions with vector operations") {
+TEST_CASE("Trigonometric formulas integration") {
+    SUBCASE("Complex mixed formulas with vector operations") {
         vec3f v1(1.0f, 2.0f, 3.0f);
         vec3f v2(0.5f, 1.0f, 1.5f);
         vec3f v3(2.0f, 1.5f, 1.0f);
         
-        // Store temporaries to avoid dangling references
         vec3f cross_v2_v3 = cross(v2, v3);
         vec3f norm_v2 = normalize(v2);
         
         // Complex expression combining trig functions with vector ops
         auto expr = sin(v1) * cross_v2_v3 + cos(v1) * norm_v2 - tan(v1 / 2.0f);
         
-        // Verify it's still an expression
-        static_assert(!std::is_same_v<decltype(expr), vec3f>, 
-                      "Should be an expression, not evaluated");
+        // The formula is computed at once
+        static_assert(std::is_same_v<decltype(expr), vec3f>,
+                      "A formula gives a value");
         
         // Evaluate
         vec3f result = expr;
@@ -44,7 +43,6 @@ TEST_CASE("Trigonometric expression templates integration") {
         vec4f a(0.5f, 1.0f, 1.5f, 2.0f);
         vec4f b(2.0f, 1.5f, 1.0f, 0.5f);
         
-        // Store scalar temporaries to avoid dangling references
         float dot_ab = dot(a, b);
         float len_a = length(a);
         
@@ -64,10 +62,9 @@ TEST_CASE("Trigonometric expression templates integration") {
         CHECK(approx_equal(result, expected, 1e-5f));
     }
 
-    SUBCASE("Nested trigonometric and algebraic expressions") {
+    SUBCASE("Nested trigonometric and algebraic formulas") {
         vec3f v(0.5f, 1.0f, 1.5f);
         
-        // Store intermediate expressions to avoid dangling references
         vec3f cos_v = cos(v);
         vec3f sin_v = sin(v);
         vec3f abs_cos_v = abs(cos_v);
@@ -125,7 +122,6 @@ TEST_CASE("Trigonometric expression templates integration") {
         vec3f v2(1.0f, 1.0f, 1.0f);
         vec3f v3(2.0f, 0.5f, 1.5f);
         
-        // Store temporaries to avoid dangling references
         vec3f clamped = clamp(v1, 0.0f, constants<float>::pi);
         vec3f maxed = max(v2, v3);
         vec3f pi_quarter(constants<float>::pi / 4);
@@ -173,7 +169,7 @@ TEST_CASE("Trigonometric expression templates integration") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Angle type expressions with vector operations") {
+    SUBCASE("Angle type formulas with vector operations") {
         vector<degree<float>, 3> angles;
         angles[0] = 30.0_deg;
         angles[1] = 45.0_deg;
@@ -188,7 +184,6 @@ TEST_CASE("Trigonometric expression templates integration") {
             half_angles[i] = degree<float>(angles[i].value() / 2.0f);
         }
         
-        // Store intermediate results to avoid dangling references
         vec3f sin_angles = sin(angles);
         vec3f cos_radians = cos(radians);
         vec3f tan_half_angles = tan(half_angles);
@@ -213,7 +208,7 @@ TEST_CASE("Trigonometric expression templates integration") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("A complex expression over 1000 vectors gives the scalar results") {
+    SUBCASE("A complex formula over 1000 vectors gives the scalar results") {
         const size_t N = 1000;
         std::vector<vec4f> data(N);
         
@@ -229,7 +224,6 @@ TEST_CASE("Trigonometric expression templates integration") {
         std::vector<vec4f> results(N);
         
         for (size_t i = 0; i < N; ++i) {
-            // Store length as a temporary to avoid dangling reference
             float len = length(data[i]);
             
             // This complex expression should compile to a single loop
@@ -253,11 +247,10 @@ TEST_CASE("Trigonometric expression templates integration") {
         }
     }
     
-    SUBCASE("Expression templates with scalar broadcast") {
+    SUBCASE("Formulas with scalar broadcast") {
         vec3f v(0.5f, 1.0f, 1.5f);
         float scalar = 2.0f;
         
-        // Store intermediate results to avoid issues with temporaries
         vec3f sin_v = sin(v);
         vec3f v_times_scalar = v * scalar;
         vec3f tan_v_scalar = tan(v_times_scalar);
@@ -301,10 +294,9 @@ TEST_CASE("Trigonometric expression templates integration") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Expression templates with hyperbolic and regular trig functions") {
+    SUBCASE("Formulas with hyperbolic and regular trig functions") {
         vec4f x(0.1f, 0.2f, 0.3f, 0.4f);
         
-        // Store intermediate results to avoid dangling references
         vec4f sinh_x = sinh(x);
         vec4f sin_x = sin(x);
         vec4f cosh_x = cosh(x);
@@ -328,7 +320,7 @@ TEST_CASE("Trigonometric expression templates integration") {
         CHECK(approx_equal(result, expected));
     }
     
-    SUBCASE("Expression template type deduction") {
+    SUBCASE("The type of a formula") {
         vec3f v1(1.0f, 2.0f, 3.0f);
         vec3f v2(0.5f, 1.5f, 2.5f);
         

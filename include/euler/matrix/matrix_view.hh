@@ -1,7 +1,6 @@
 #pragma once
 
 #include <euler/matrix/matrix.hh>
-#include <euler/core/expression.hh>
 #include <euler/core/types.hh>
 #include <euler/core/error.hh>
 #include <euler/core/simd.hh>
@@ -13,9 +12,14 @@ namespace euler {
 // Forward declarations
 template<typename T> class const_matrix_view;
 
-// Matrix view provides a zero-copy view into a matrix or sub-matrix
+/**
+ * @brief A zero-copy view into a matrix or a part of it: a row, a column, the diagonal, a block
+ *
+ * A view reads and writes the elements it shows and has no arithmetic: to compute with
+ * one, copy it out with `matrix(view)` (or `vector(view)` for a row or column).
+ */
 template<typename T>
-class matrix_view : public expression<matrix_view<T>, T> {
+class matrix_view {
 public:
     using value_type = T;
     using size_type = size_t;
@@ -203,15 +207,6 @@ public:
         }
     }
     
-    // Expression template interface
-    T eval_scalar(size_t idx) const {
-        return (*this)[idx];
-    }
-    
-    T eval_scalar(size_t row, size_t col) const {
-        return (*this)(row, col);
-    }
-    
     // Properties
     size_t rows() const noexcept { return rows_; }
     size_t cols() const noexcept { return cols_; }
@@ -241,12 +236,51 @@ public:
     pointer data() noexcept { return data_; }
     const_pointer data() const noexcept { return data_; }
     
-    // Assignment from expression
-    template<typename Expr>
-    matrix_view& operator=(const expression<Expr, T>& expr) {
-        for (size_t j = 0; j < cols_; ++j) {
-            for (size_t i = 0; i < rows_; ++i) {
-                (*this)(i, j) = expr(i, j);
+    /**
+     * @brief Writes @p m into the elements the view shows
+     *
+     * @p m has the view's dimensions; a row or column view also takes a vector of as
+     * many elements.
+     */
+    template<matrix_like M>
+        requires std::is_same_v<detail::value_of_t<M>, T>
+    matrix_view& operator=(const M& m) {
+        using MM = detail::matrix_base_t<M>;
+        if (rows_ == MM::rows && cols_ == MM::cols) {
+            for (size_t j = 0; j < cols_; ++j) {
+                for (size_t i = 0; i < rows_; ++i) {
+                    (*this)(i, j) = m(i, j);
+                }
+            }
+        } else {
+            EULER_CHECK((MM::rows == 1 || MM::cols == 1) && is_vector() && vector_size() == MM::size,
+                        error_code::dimension_mismatch, "Cannot assign a ", MM::rows, "x", MM::cols,
+                        " matrix to a ", rows_, "x", cols_, " view");
+            for (size_t i = 0; i < MM::size; ++i) {
+                (*this)[i] = m.data()[i];
+            }
+        }
+        return *this;
+    }
+    
+    /**
+     * @brief Writes the elements @p v shows into the elements this view shows
+     *
+     * @p v has the view's dimensions, or both are rows or columns of as many elements.
+     */
+    matrix_view& operator=(const const_matrix_view<T>& v) {
+        if (rows_ == v.rows() && cols_ == v.cols()) {
+            for (size_t j = 0; j < cols_; ++j) {
+                for (size_t i = 0; i < rows_; ++i) {
+                    (*this)(i, j) = v(i, j);
+                }
+            }
+        } else {
+            EULER_CHECK(is_vector() && v.is_vector() && vector_size() == v.vector_size(),
+                        error_code::dimension_mismatch, "Cannot assign a ", v.rows(), "x", v.cols(),
+                        " view to a ", rows_, "x", cols_, " view");
+            for (size_t i = 0; i < v.vector_size(); ++i) {
+                (*this)[i] = v[i];
             }
         }
         return *this;
@@ -284,39 +318,6 @@ public:
         return rows_ == 1 ? cols_ : rows_;
     }
     
-    // Length/magnitude operations for vector views
-    T length_squared() const {
-        EULER_CHECK(is_vector(), error_code::invalid_argument,
-                   "length_squared() only valid for vector views");
-        T sum = T(0);
-        const size_t n = vector_size();
-        if (is_contiguous()) {
-            // Fast path for contiguous storage
-            for (size_t i = 0; i < n; ++i) {
-                sum += data_[i] * data_[i];
-            }
-        } else {
-            // Strided access
-            if (rows_ == 1) {
-                // Row vector
-                for (size_t i = 0; i < cols_; ++i) {
-                    const T val = (*this)(0, i);
-                    sum += val * val;
-                }
-            } else {
-                // Column vector
-                for (size_t i = 0; i < rows_; ++i) {
-                    const T val = (*this)(i, 0);
-                    sum += val * val;
-                }
-            }
-        }
-        return sum;
-    }
-    
-    T length() const {
-        return std::sqrt(length_squared());
-    }
 
 private:
     T* data_;
@@ -326,9 +327,9 @@ private:
     size_t col_stride_;
 };
 
-// Const matrix view
+/// A read-only matrix_view.
 template<typename T>
-class const_matrix_view : public expression<const_matrix_view<T>, T> {
+class const_matrix_view {
 public:
     using value_type = T;
     using size_type = size_t;
@@ -372,11 +373,6 @@ public:
         EULER_DEBUG_CHECK(col < cols_, error_code::index_out_of_bounds,
                          "Column index ", col, " out of range [0, ", cols_, ")");
         return data_[row * row_stride_ + col * col_stride_];
-    }
-    
-    // Expression template interface
-    T eval_scalar(size_t row, size_t col) const {
-        return (*this)(row, col);
     }
     
     // Properties
@@ -473,39 +469,6 @@ public:
                (col_stride_ == 1 && row_stride_ == cols_);
     }
     
-    // Length/magnitude operations for vector views
-    T length_squared() const {
-        EULER_CHECK(is_vector(), error_code::invalid_argument,
-                   "length_squared() only valid for vector views");
-        T sum = T(0);
-        const size_t n = vector_size();
-        if (is_contiguous()) {
-            // Fast path for contiguous storage
-            for (size_t i = 0; i < n; ++i) {
-                sum += data_[i] * data_[i];
-            }
-        } else {
-            // Strided access
-            if (rows_ == 1) {
-                // Row vector
-                for (size_t i = 0; i < cols_; ++i) {
-                    const T val = (*this)(0, i);
-                    sum += val * val;
-                }
-            } else {
-                // Column vector
-                for (size_t i = 0; i < rows_; ++i) {
-                    const T val = (*this)(i, 0);
-                    sum += val * val;
-                }
-            }
-        }
-        return sum;
-    }
-    
-    T length() const {
-        return std::sqrt(length_squared());
-    }
     
     // Check if a subview would be SIMD aligned
     bool is_subview_aligned(size_t start_row, size_t start_col) const noexcept {
@@ -526,6 +489,28 @@ private:
     size_t row_stride_;
     size_t col_stride_;
 };
+
+template<typename T, size_t Rows, size_t Cols, bool ColumnMajor>
+matrix<T, Rows, Cols, ColumnMajor>::matrix(const const_matrix_view<T>& view) : data_{} {
+    if (view.rows() == Rows && view.cols() == Cols) {
+        for (size_t i = 0; i < Rows; ++i) {
+            for (size_t j = 0; j < Cols; ++j) {
+                (*this)(i, j) = view(i, j);
+            }
+        }
+    } else {
+        EULER_CHECK((Rows == 1 || Cols == 1) && view.is_vector() && view.vector_size() == size,
+                    error_code::dimension_mismatch, "Cannot copy a ", view.rows(), "x", view.cols(),
+                    " view into a ", Rows, "x", Cols, " matrix");
+        for (size_t i = 0; i < size; ++i) {
+            data_[i] = view[i];
+        }
+    }
+}
+
+template<typename T, size_t Rows, size_t Cols, bool ColumnMajor>
+matrix<T, Rows, Cols, ColumnMajor>::matrix(const matrix_view<T>& view)
+    : matrix(const_matrix_view<T>(view)) {}
 
 // Helper functions to create views
 template<typename T, size_t R, size_t C, bool ColumnMajor>

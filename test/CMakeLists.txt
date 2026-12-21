@@ -9,7 +9,7 @@ set(EULER_TEST_SOURCES
     main.cc
     # Core tests
     core/types_test.cc
-    core/expression_test.cc
+    core/value_semantics_test.cc
     core/simd_test.cc
     core/traits_test.cc
     core/error_test.cc
@@ -20,7 +20,7 @@ set(EULER_TEST_SOURCES
     matrix/matrix_view_test.cc
     matrix/matrix_from_basis_test.cc
     matrix/matrix_ops_test.cc
-    matrix/matrix_expr_test.cc
+    matrix/matrix_arithmetic_test.cc
     matrix/square_matrix_ops_test.cc
     matrix/matrix_multiplication_chain_test.cc
     matrix/scalar_matrix_ops_test.cc
@@ -29,12 +29,12 @@ set(EULER_TEST_SOURCES
     # Vector tests
     vector/vector_test.cc
     vector/vector_view_test.cc
-    vector/vector_expr_test.cc
-    vector/vector_expr_comprehensive_test.cc
-    vector/vector_expr_simple_test.cc
+    vector/vector_arithmetic_test.cc
+    vector/vector_formula_test.cc
+    vector/vector_formula_comprehensive_test.cc
     vector/vector_basic_all_dims_test.cc
     vector/vector_ops_all_dims_test.cc
-    vector/vector_ops_expr_test.cc
+    vector/vector_ops_formula_test.cc
     vector/vector_orthonormal_test.cc
     vector/scalar_vector_ops_test.cc
     # Quaternion tests
@@ -79,11 +79,11 @@ set(EULER_TEST_SOURCES
     random/distributions_test.cc
     # Math tests
     math/basic_test.cc
-    math/basic_expr_test.cc
+    math/basic_formula_test.cc
     math/basic_complex_test.cc
     math/trigonometry_test.cc
-    math/trigonometry_expr_test.cc
-    math/trigonometry_expr_integration_test.cc
+    math/trigonometry_formula_test.cc
+    math/trigonometry_formula_integration_test.cc
     math/domain_check_test.cc
     # Direct operation tests
     direct/test_matrix_ops.cc

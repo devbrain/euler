@@ -454,7 +454,6 @@ TEST_CASE("Random Matrix - Rotation Matrices") {
             auto R = random_rotation_matrix<float, 2>(rng);
             
             // Check orthogonality: R * R^T = I
-            // Force evaluation to avoid expression template issues
             matrix<float, 2, 2> RRt = R * transpose(R);
             CHECK(approx_equal(RRt, matrix<float, 2, 2>::identity(), 1e-6f));
             
@@ -479,7 +478,6 @@ TEST_CASE("Random Matrix - Rotation Matrices") {
             auto R = random_rotation_matrix<double, 3>(rng);
             
             // Check orthogonality
-            // Force evaluation to avoid expression template issues
             matrix<double, 3, 3> RRt = R * transpose(R);
             CHECK(approx_equal(RRt, matrix<double, 3, 3>::identity(), 1e-10));
             
@@ -506,7 +504,6 @@ TEST_CASE("Random Matrix - Orthogonal Matrices") {
             auto O = random_orthogonal_matrix<float, 3>(rng);
             
             // Check orthogonality
-            // Force evaluation to avoid expression template issues
             matrix<float, 3, 3> OOt = O * transpose(O);
             CHECK(approx_equal(OOt, matrix<float, 3, 3>::identity(), 1e-6f));
             
