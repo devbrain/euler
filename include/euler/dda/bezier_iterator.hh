@@ -350,7 +350,6 @@ public:
     T compute_adaptive_step(T t) const {
         const T h = T(0.001);
         auto d1 = derivative(t);
-        // Force evaluation to avoid temporary expression issues
         vec2<T> d2 = (derivative(t + h) - d1) / h;
         
         T speed = length(d1);
@@ -648,7 +647,6 @@ public:
     T compute_adaptive_step(T t) const {
         const T h = T(0.001);
         auto d1 = derivative(t);
-        // Force evaluation to avoid temporary expression issues
         vec2<T> d2 = (derivative(t + h) - d1) / h;
         
         T speed = length(d1);

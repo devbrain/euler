@@ -9,7 +9,6 @@ set(EXAMPLE_PROGRAMS
     03_quaternion_rotations
     04_angle_types
     05_complex_numbers
-    06_expression_templates
     07_random_generation
     08_3d_graphics_pipeline
     09_coordinates

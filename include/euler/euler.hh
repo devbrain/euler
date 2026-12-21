@@ -7,7 +7,7 @@
  * @section intro Introduction
  * 
  * Euler is a modern C++ mathematical library providing efficient implementations of:
- * - Vectors and matrices with expression templates
+ * - Vectors and matrices as plain value types
  * - Type-safe angles with automatic unit conversion
  * - Quaternions for 3D rotations
  * - Complex numbers
@@ -16,7 +16,7 @@
  * 
  * @section features Key Features
  * 
- * - **Expression Templates**: Efficient lazy evaluation of mathematical expressions
+ * - **Value Semantics**: Every operation returns a plain vector or matrix, computed at once
  * - **Type Safety**: Strong typing for angles, preventing degree/radian confusion
  * - **SIMD Support**: Automatic vectorization using xsimd
  * - **Header-Only**: Easy integration, just include and use
@@ -87,7 +87,6 @@
  * **Debug Features:**
  * - `EULER_ENABLE_BOUNDS_CHECK`: Enable bounds checking for all container access
  * - `EULER_ENABLE_NAN_CHECK`: Check for NaN values in computations
- * - `EULER_TRACE_EXPRESSIONS`: Enable expression template debugging output
  * 
  * **Example Usage:**
  * @code{.cpp}

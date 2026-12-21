@@ -7,7 +7,7 @@
  * - Perform basic arithmetic operations
  * - Calculate dot and cross products
  * - Normalize vectors
- * - Use vector expressions
+ * - Combine operations in one formula
  */
 
 #include <euler/euler.hh>
@@ -66,8 +66,7 @@ int main() {
     
     auto v1_normalized = normalize(v1);
     std::cout << "normalize(v1) = " << v1_normalized << "\n";
-    vector<float, 3> v1_norm_vec = v1_normalized;  // Convert expression to vector
-    std::cout << "length(normalize(v1)) = " << v1_norm_vec.length() << "\n\n";
+    std::cout << "length(normalize(v1)) = " << v1_normalized.length() << "\n\n";
     
     // 6. Component access
     std::cout << "6. Component access:\n";
@@ -77,13 +76,12 @@ int main() {
     v1[1] = 10.0f;
     std::cout << "After v1[1] = 10: " << v1 << "\n\n";
     
-    // 7. Expression templates in action
-    std::cout << "7. Expression templates (efficient compound operations):\n";
+    // 7. A formula
+    std::cout << "7. A formula (auto holds the computed vector):\n";
     vector<float, 3> a(1, 0, 0);
     vector<float, 3> b(0, 1, 0);
     vector<float, 3> c(0, 0, 1);
     
-    // This creates a single loop, not multiple temporary vectors
     auto result = 2.0f * a + 3.0f * b - c;
     std::cout << "2*a + 3*b - c = " << result << "\n\n";
     

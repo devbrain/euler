@@ -12,7 +12,6 @@
  * - Sub-pixel precision with antialiasing support
  * - Transparent SIMD acceleration (no API changes)
  * - Pixel batching for improved cache utilization
- * - Expression template integration
  * - Comprehensive 2D rasterization support
  * 
  * @section Performance

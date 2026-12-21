@@ -399,7 +399,7 @@ point3<T> midpoint(const point3<T>& a, const point3<T>& b) {
 template<typename T>
 constexpr point2<T> lerp(const point2<T>& a, const point2<T>& b, T t) {
     vector<T, 2> diff = b - a;  // b - a returns a vector
-    vector<T, 2> v = t * diff;  // Evaluate the expression
+    vector<T, 2> v = t * diff;
     return a + v;
 }
 
@@ -413,7 +413,7 @@ constexpr point2<T> lerp(const point2<T>& a, const point2<T>& b, T t) {
 template<typename T>
 constexpr point3<T> lerp(const point3<T>& a, const point3<T>& b, T t) {
     vector<T, 3> diff = b - a;  // b - a returns a vector
-    vector<T, 3> v = t * diff;  // Evaluate the expression
+    vector<T, 3> v = t * diff;
     return a + v;
 }
 

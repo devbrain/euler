@@ -100,12 +100,6 @@ Configuration macros can be set in three ways:
 - **Effect:** Adds checks for NaN after mathematical operations
 - **Performance impact:** Moderate overhead on mathematical operations
 
-#### `EULER_TRACE_EXPRESSIONS`
-- **Purpose:** Enable expression template debugging output
-- **Use case:** Understanding how expressions are evaluated
-- **Effect:** Prints expression evaluation trees to stderr
-- **Note:** Very verbose, use only for debugging specific issues
-
 ### Build Modes
 
 #### `EULER_DEBUG`
@@ -140,7 +134,6 @@ Configuration macros can be set in three ways:
 ```cpp
 #define EULER_DEBUG                 // Verbose error messages
 #define EULER_ENABLE_TRAP          // Break on errors
-#define EULER_TRACE_EXPRESSIONS    // Trace expression evaluation
 #define EULER_DISABLE_SIMD         // Simplify debugging
 #include <euler/euler.hh>
 ```
@@ -157,7 +150,7 @@ Configuration macros can be set in three ways:
 1. **SIMD Optimization**: Keeping SIMD enabled can provide 2-8x speedup for vector/matrix operations
 2. **Runtime Checks**: Disabling checks (`EULER_DISABLE_ENFORCE`) can improve performance by 5-15%
 3. **Precision**: Using `float` instead of `double` can double SIMD throughput
-4. **Debug Features**: Debug features like `EULER_TRACE_EXPRESSIONS` have significant performance impact
+4. **Debug Features**: Debug features like `EULER_DEBUG` have a performance impact
 
 ## Best Practices
 

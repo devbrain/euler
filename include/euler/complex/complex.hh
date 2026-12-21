@@ -61,7 +61,7 @@ namespace euler {
  * arithmetic that integrates with Euler's type-safe angle system. Key features:
  * - Zero-overhead complex number representation
  * - Seamless integration with angle types for polar form
- * - Expression template support for efficient computations
+ * - Element-wise functions over vectors and matrices of complex numbers
  * - Interoperability with std::complex
  * @{
  */

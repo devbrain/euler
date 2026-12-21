@@ -82,7 +82,7 @@ TEST_CASE("euler::vector comprehensive formula tests") {
             }
         };
         
-        TEST_WITH_AND_WITHOUT_SIMD("basic arithmetic expressions")
+        TEST_WITH_AND_WITHOUT_SIMD("basic arithmetic formulas")
     }
     
     SUBCASE("vector-specific formulas") {
@@ -125,7 +125,7 @@ TEST_CASE("euler::vector comprehensive formula tests") {
             }
         };
         
-        TEST_WITH_AND_WITHOUT_SIMD("vector-specific expression templates")
+        TEST_WITH_AND_WITHOUT_SIMD("vector-specific formulas")
     }
     
     SUBCASE("combined formulas") {
@@ -168,7 +168,7 @@ TEST_CASE("euler::vector comprehensive formula tests") {
             }
         };
         
-        TEST_WITH_AND_WITHOUT_SIMD("combined expressions")
+        TEST_WITH_AND_WITHOUT_SIMD("combined formulas")
     }
     
 
@@ -210,7 +210,7 @@ TEST_CASE("euler::vector comprehensive formula tests") {
             }
         };
         
-        TEST_WITH_AND_WITHOUT_SIMD("expression with different vector types")
+        TEST_WITH_AND_WITHOUT_SIMD("formulas with different vector types")
     }
     
     SUBCASE("formulas with dot products") {
@@ -247,7 +247,7 @@ TEST_CASE("euler::vector comprehensive formula tests") {
             }
         };
         
-        TEST_WITH_AND_WITHOUT_SIMD("expression templates with immediate operations")
+        TEST_WITH_AND_WITHOUT_SIMD("formulas with dot products")
     }
     
     SUBCASE("large vector operations") {

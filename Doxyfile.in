@@ -4,7 +4,7 @@
 # Project information
 PROJECT_NAME           = "Euler Mathematical Library"
 PROJECT_NUMBER         = "1.1"
-PROJECT_BRIEF          = "A modern C++ mathematical library with expression templates"
+PROJECT_BRIEF          = "A modern C++ mathematical library of value types"
 PROJECT_LOGO           = 
 
 # Input/output directories

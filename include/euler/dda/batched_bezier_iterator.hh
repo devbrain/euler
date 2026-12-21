@@ -157,7 +157,6 @@ namespace euler::dda {
                 
                 // Compute second derivative approximation
                 // d1 and d1_next are points, their difference is a vector
-                // Force evaluation to avoid expression template issues
                 vec2<T> d2 = (d1_next - d1) * (T(1) / h);
 
                 T speed = length(d1);

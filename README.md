@@ -5,15 +5,15 @@
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B20)
 [![Documentation](https://img.shields.io/badge/docs-doxygen-brightgreen.svg)](https://your-docs-url.com)
 
-A modern C++ mathematical library featuring expression templates, SIMD optimization, and compile-time safety for high-performance scientific computing.
+A modern C++ mathematical library of value types, with SIMD kernels and compile-time safety, for graphics and scientific computing.
 
 ## Features
 
-- **Expression Templates**: Zero-overhead mathematical expressions with lazy evaluation
-- **SIMD Optimization**: Automatic vectorization using xsimd for maximum performance
+- **Value Types**: Every operation returns a plain vector or matrix, computed at once
+- **SIMD Kernels**: xsimd-based kernels in `euler/direct/` for hot loops
 - **Type Safety**: Compile-time dimension checking and strong typing
 - **Comprehensive Coverage**: Vectors, matrices, quaternions, complex numbers, and more
-- **Direct Operations**: Bypass expression templates when needed for optimal performance
+- **Direct Operations**: Write results into caller-owned storage, with no return value
 - **Header-Only**: Easy integration with no linking required
 
 ## Quick Start
@@ -28,7 +28,7 @@ int main() {
     vec3<float> v1(1.0f, 2.0f, 3.0f);
     vec3<float> v2(4.0f, 5.0f, 6.0f);
     
-    // Expression templates - no temporaries
+    // auto holds the computed vector
     auto v3 = v1 + 2.0f * v2;
     
     // Matrix operations
@@ -132,21 +132,28 @@ target_include_directories(your_target PRIVATE ${EULER_INCLUDE_DIR})
   radians(45.0f)           // Conversion helpers
   ```
 
-### Expression Templates
+### Value Semantics
 
-Euler uses expression templates to eliminate temporaries:
+Vectors and matrices are values. An operator or function computes its result at once and
+returns a plain `vector` or `matrix`, so `auto` holds the result, an operand may also be the
+destination, and a function may return a formula of its locals:
 
 ```cpp
-// No temporaries created - single loop at assembly level
-vec3f result = a + b * c - d / 2.0f;
-
-// Force evaluation when needed
-vec3f forced = eval(a + b);
+vec3f result = a + b * c - d / 2.0f;  // b * c is element-wise for vectors
+m = m * n;                             // the matrix product; m may be an operand
+auto v = rotation * v1;                // a vec3f
 ```
+
+`*` of two matrices is the matrix product, and so is a matrix times a vector; `*` of two
+vectors of one shape is element-wise (`hadamard()` gives that for matrices). A scalar
+operand of another arithmetic type is converted, so `2.0 * vec3f` is a `vec3f`.
+
+Matrix views (`row()`, `col()`, `view()`, `submatrix()`) refer to a matrix's elements and have
+no arithmetic: copy one out to compute with it, as in `dot(vec3f(m.col(0)), v)`.
 
 ### Direct Operations
 
-For performance-critical code, bypass expression templates:
+For hot loops, the kernels in `euler/direct/` write into storage you own:
 
 ```cpp
 #include <euler/direct/direct_ops.hh>
@@ -154,20 +161,15 @@ For performance-critical code, bypass expression templates:
 using namespace euler::direct;
 
 vec3f a, b, c;
-add(a, b, c);        // c = a + b (no expression template)
+add(a, b, c);        // c = a + b
 mul(a, 2.0f, a);     // a = 2 * a (in-place)
 float d = dot(a, b); // Direct dot product
 ```
 
 ### SIMD Support
 
-Automatic SIMD optimization when xsimd is available:
-
-```cpp
-// Automatically uses SIMD instructions
-vec4f a, b, c;
-c = a + b;  // Uses SSE/AVX/NEON when available
-```
+The `euler/direct/` kernels use xsimd when it is available (SSE/AVX/NEON). The operators
+are plain loops over fixed sizes, which the compiler unrolls and vectorizes.
 
 ## Mathematical Operations
 
@@ -207,7 +209,6 @@ See the `examples/` directory for more comprehensive examples:
 - `03_quaternion_rotations.cc` - 3D rotations with quaternions
 - `04_angle_types.cc` - Type-safe angle handling
 - `05_complex_numbers.cc` - Complex arithmetic
-- `06_expression_templates.cc` - Understanding expression templates
 - `07_random_generation.cc` - Random number generation
 - `08_3d_graphics_pipeline.cc` - 3D graphics transformations
 - `09_coordinates.cc` - Coordinate system transformations
@@ -216,8 +217,8 @@ See the `examples/` directory for more comprehensive examples:
 
 Euler is designed for maximum performance:
 
-- **Zero-overhead abstractions** through expression templates
-- **SIMD optimization** with automatic vectorization
+- **Plain value types** that compile to the loops you would write by hand
+- **SIMD kernels** in `euler/direct/` for hot loops
 - **Cache-friendly** memory layouts
 - **Compile-time optimization** through constexpr and templates
 

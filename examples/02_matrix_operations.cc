@@ -274,8 +274,8 @@ int main() {
     print_matrix("Modified big matrix", big);
     std::cout << "Notice element (1,1) changed to 100\n\n";
     
-    // 11. Expression templates efficiency
-    std::cout << "11. Expression templates (efficient evaluation):\n";
+    // 11. A formula of matrices
+    std::cout << "11. A formula of matrices:\n";
     auto m_expr1 = matrix<float, 3, 3>::from_rows({
         {1, 2, 0},
         {2, 1, 0},
@@ -288,7 +288,6 @@ int main() {
         {0, 0, 1}
     });
     
-    // This complex expression is evaluated in a single pass
     auto result_expr = 2.0f * m_expr1 + 3.0f * m_expr2 - transpose(m_expr1);
     print_matrix("2*m_expr1 + 3*m_expr2 - transpose(m_expr1)", result_expr);
     
