@@ -4,6 +4,7 @@
 #include <euler/dda/batched_iterators.hh>
 #include <euler/dda/dda.hh>
 #include <euler/core/compiler.hh>
+#include "conic_test_support.hh"
 #include <vector>
 #include <unordered_set>
 #include <cmath>
@@ -558,3 +559,70 @@ TEST_CASE("Prefetching and performance features") {
     }
 }
 EULER_DISABLE_WARNING_POP
+
+TEST_CASE("Batched circles and ellipses give the plain iterators' pixels and spans") {
+    SUBCASE("Circles") {
+        for (int radius = -1; radius <= 100; ++radius) {
+            CAPTURE(radius);
+            const point2i center{7, -3};
+            CHECK(conic_test::batched_cells_of(make_batched_circle(center, radius))
+                  == conic_test::cells_of(circle_iterator<int>(center, radius)));
+            const auto spans = conic_test::batched_spans_of(make_batched_filled_circle(center, radius));
+            const auto plain = conic_test::spans_of(filled_circle_iterator<int>(center, radius));
+            CHECK(conic_test::same_spans(spans, plain));
+            CHECK(spans.size() == plain.size());
+        }
+    }
+    
+    SUBCASE("Circle arcs") {
+        for (int radius = 0; radius <= 40; ++radius) {
+            CAPTURE(radius);
+            const auto r = static_cast<float>(radius);
+            for (const auto& [start, end] : {std::pair{0.0f, 90.0f}, std::pair{300.0f, 20.0f},
+                                            std::pair{0.0f, 360.0f}, std::pair{100.0f, 110.0f}}) {
+                CHECK(conic_test::batched_cells_of(make_batched_arc(point2f{0, 0}, r, degree<float>(start),
+                                                                    degree<float>(end)))
+                      == conic_test::cells_of(make_arc_iterator(point2f{0, 0}, r, degree<float>(start),
+                                                                degree<float>(end))));
+            }
+            // A raw number is in radians
+            CHECK(conic_test::batched_cells_of(make_batched_arc(point2f{0, 0}, r, 1.0f, 2.5f))
+                  == conic_test::cells_of(make_arc_iterator(point2f{0, 0}, r, radian<float>(1), radian<float>(2.5f))));
+        }
+    }
+    
+    SUBCASE("Ellipses") {
+        for (int a = 0; a <= 40; ++a) {
+            for (int b = 0; b <= 40; ++b) {
+                CAPTURE(a);
+                CAPTURE(b);
+                const point2i center{-2, 5};
+                CHECK(conic_test::batched_cells_of(make_batched_ellipse(center, a, b))
+                      == conic_test::cells_of(ellipse_iterator<int>(center, a, b)));
+                const auto spans = conic_test::batched_spans_of(make_batched_filled_ellipse(center, a, b));
+                const auto plain = conic_test::spans_of(filled_ellipse_iterator<int>(center, a, b));
+                CHECK(conic_test::same_spans(spans, plain));
+                CHECK(spans.size() == plain.size());
+            }
+        }
+        CHECK(conic_test::batched_cells_of(make_batched_ellipse(point2i{0, 0}, -1, 4)).empty());
+        CHECK(conic_test::batched_spans_of(make_batched_filled_ellipse(point2i{0, 0}, 4, -1)).empty());
+    }
+    
+    SUBCASE("Ellipse arcs") {
+        for (const auto& [a, b] : {std::pair{0, 0}, std::pair{1, 4}, std::pair{9, 2}, std::pair{17, 6},
+                                   std::pair{30, 1}}) {
+            CAPTURE(a);
+            CAPTURE(b);
+            const auto fa = static_cast<float>(a);
+            const auto fb = static_cast<float>(b);
+            for (const auto& [start, end] : {std::pair{0.0f, 90.0f}, std::pair{300.0f, 20.0f},
+                                            std::pair{0.0f, 360.0f}, std::pair{100.0f, 110.0f}}) {
+                CHECK(conic_test::batched_cells_of(make_batched_ellipse_arc(point2f{0, 0}, fa, fb,
+                                                                            degree<float>(start), degree<float>(end)))
+                      == conic_test::cells_of(make_ellipse_arc_iterator(point2f{0, 0}, fa, fb,
+                                                                        degree<float>(start), degree<float>(end))));
+            }
+        }
+    }
+}

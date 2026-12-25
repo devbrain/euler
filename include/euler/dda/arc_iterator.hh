@@ -8,6 +8,7 @@
 #include <euler/dda/dda_traits.hh>
 #include <euler/dda/circle_iterator.hh>
 #include <euler/dda/ellipse_iterator.hh>
+#include <euler/dda/arc_range.hh>
 #include <euler/coordinates/point2.hh>
 #include <euler/coordinates/point_ops.hh>
 #include <euler/angles/angle.hh>
@@ -38,38 +39,36 @@ private:
     point2i center_;
     int radius_;
     int y_;
-    T start_angle_, end_angle_;
+    arc_range<T> arc_;
+    T start_angle_, end_angle_;  // The arc's normalised bounds
     
     bool is_angle_in_arc(T angle) const {
         // Normalize angle to [0, 2π]
-        while (angle < 0) angle += T(2 * pi);
-        while (angle >= T(2 * pi)) angle -= T(2 * pi);
-        
-        if (start_angle_ <= end_angle_) {
-            return angle >= start_angle_ && angle <= end_angle_;
-        } else {
-            // Arc crosses 0 degrees
-            return angle >= start_angle_ || angle <= end_angle_;
-        }
+        while (angle < 0) angle += constants<T>::two_pi;
+        while (angle >= constants<T>::two_pi) angle -= constants<T>::two_pi;
+        return arc_.contains(angle);
     }
+    
+    /// An empty x range: no span in the row
+    static constexpr std::pair<int, int> no_range() { return {1, 0}; }
     
     std::pair<int, int> compute_x_range(int y_offset) const {
         // For a given y offset from center, compute the x range
         T y = static_cast<T>(y_offset);
-        T y_squared = y * y;
-        T radius_squared = static_cast<T>(radius_) * static_cast<T>(radius_);
         
-        // Check if this y is outside the circle
-        if (y_squared > radius_squared) {
-            return {-1, -1};
+        // The filled circle's row, which reaches the outline's outermost pixels
+        const int half_width = circle_row_half_width(radius_, y_offset);
+        if (half_width < 0) {
+            return no_range();
         }
-        
-        // Compute the x offset for this y
-        T x_offset = sqrt(radius_squared - y_squared);
+        T x_offset = static_cast<T>(half_width);
         
         // Full circle endpoints
-        int x_left = center_.x - static_cast<int>(x_offset);
-        int x_right = center_.x + static_cast<int>(x_offset);
+        int x_left = center_.x - half_width;
+        int x_right = center_.x + half_width;
+        if (arc_.is_full()) {
+            return {x_left, x_right};
+        }
         
         // Now we need to clip to the arc range
         // Check angles at the circle boundaries for this y
@@ -77,8 +76,8 @@ private:
         T angle_right = atan2(y, x_offset);
         
         // Normalize angles for comparison
-        if (angle_left < 0) angle_left += T(2 * pi);
-        if (angle_right < 0) angle_right += T(2 * pi);
+        if (angle_left < 0) angle_left += constants<T>::two_pi;
+        if (angle_right < 0) angle_right += constants<T>::two_pi;
         
         bool left_in_arc = is_angle_in_arc(angle_left);
         bool right_in_arc = is_angle_in_arc(angle_right);
@@ -113,7 +112,7 @@ private:
             // Neither endpoint is in the arc
             // The span exists only if the arc boundaries cross this y
             if (!start_at_this_y && !end_at_this_y) {
-                return {-1, -1};
+                return no_range();
             }
             
             // If both boundaries are at this y, span is between them
@@ -130,11 +129,11 @@ private:
                     // Arc wraps around 0 degrees
                     // Check if the y coordinate is in the wrapped region
                     T angle_at_y = asin(y / static_cast<T>(radius_));
-                    T angle_at_y_alt = T(pi) - angle_at_y;
+                    T angle_at_y_alt = constants<T>::pi - angle_at_y;
                     
                     // Normalize angles
-                    if (angle_at_y < 0) angle_at_y += T(2 * pi);
-                    if (angle_at_y_alt < 0) angle_at_y_alt += T(2 * pi);
+                    if (angle_at_y < 0) angle_at_y += constants<T>::two_pi;
+                    if (angle_at_y_alt < 0) angle_at_y_alt += constants<T>::two_pi;
                     
                     bool in_wrapped_region = (angle_at_y >= start_angle_ || angle_at_y <= end_angle_) ||
                                            (angle_at_y_alt >= start_angle_ || angle_at_y_alt <= end_angle_);
@@ -150,7 +149,7 @@ private:
                         }
                     }
                 }
-                return {-1, -1};
+                return no_range();
             }
         }
         
@@ -176,7 +175,7 @@ private:
             // For arcs like 0-90°, the left boundary is often the vertical line at center
             // when neither angle boundary is at this y
             T angle_at_center_x = atan2(y, T(0));
-            if (angle_at_center_x < 0) angle_at_center_x += T(2 * pi);
+            if (angle_at_center_x < 0) angle_at_center_x += constants<T>::two_pi;
             if (is_angle_in_arc(angle_at_center_x)) {
                 x_min = center_.x;
             }
@@ -195,14 +194,14 @@ private:
             
             // Check if the vertical line at center is in the arc
             T angle_at_center_x = atan2(y, T(0));
-            if (angle_at_center_x < 0) angle_at_center_x += T(2 * pi);
+            if (angle_at_center_x < 0) angle_at_center_x += constants<T>::two_pi;
             if (is_angle_in_arc(angle_at_center_x)) {
                 x_max = center_.x;
             }
         }
         
         if (x_min > x_max) {
-            return {-1, -1};
+            return no_range();
         }
         
         return {x_min, x_max};
@@ -223,26 +222,21 @@ public:
             radius_ = static_cast<int>(round(radius));
         }
         
-        // Convert angles to radians
-        start_angle_ = static_cast<T>(to_radians(start_angle));
-        end_angle_ = static_cast<T>(to_radians(end_angle));
-        
-        // Normalize angles to [0, 2π]
-        while (start_angle_ < 0) start_angle_ += T(2 * pi);
-        while (end_angle_ < 0) end_angle_ += T(2 * pi);
-        while (start_angle_ >= T(2 * pi)) start_angle_ -= T(2 * pi);
-        while (end_angle_ >= T(2 * pi)) end_angle_ -= T(2 * pi);
-        
-        y_ = -radius_;
+        // The arc's normalised bounds, see arc_range
+        arc_ = arc_range<T>(start_angle, end_angle);
+        start_angle_ = arc_.start_angle();
+        end_angle_ = arc_.end_angle();
         
         if (radius_ < 0) {
             this->done_ = true;
+            return;
         }
+        y_ = -radius_;
         
         // Skip to first valid span
         while (y_ <= radius_) {
             auto [x_min, x_max] = compute_x_range(y_);
-            if (x_min != -1 && x_max != -1 && x_min <= x_max) break;
+            if (x_min <= x_max) break;
             y_++;
         }
         
@@ -258,7 +252,7 @@ public:
         auto [x_min, x_max] = compute_x_range(y_);
         // This should never return invalid spans as the constructor and operator++ 
         // should skip them, but let's be safe
-        if (x_min == -1 && x_max == -1) {
+        if (x_min > x_max) {
             // Return a degenerate span at center
             return {center_.y + y_, center_.x, center_.x};
         }
@@ -277,7 +271,7 @@ public:
             }
             
             auto [x_min, x_max] = compute_x_range(y_);
-            if (x_min != -1 && x_max != -1 && x_min <= x_max) break;
+            if (x_min <= x_max) break;
         } while (y_ <= radius_);
         
         return *this;
@@ -287,7 +281,8 @@ public:
  * @brief Antialiased circle iterator
  * @tparam T Coordinate type (must be floating point)
  * 
- * Uses Wu's algorithm for antialiased circle rendering.
+ * Uses Wu's algorithm for antialiased circle rendering: the columns from the top of the circle to its diagonal,
+ * each with an inner and an outer pixel, mirrored into the other octants. Each pixel position comes once.
  */
 template<typename T>
 class aa_circle_iterator : public dda_iterator_base<aa_circle_iterator<T>, aa_pixel<T>, T> {
@@ -305,12 +300,11 @@ private:
     point2<T> center_;
     T radius_;
     
-    // For arc support
-    bool is_arc_;
-    T start_angle_, end_angle_;
+    // The arc's angles; the full turn for a whole circle
+    arc_range<T> arc_;
     
-    // Current position
-    T x_, y_;
+    // Current column, relative to the centre
+    T x_;
     
     // Pixel buffer for current position
     std::array<value_type, 16> pixels_;
@@ -318,16 +312,11 @@ private:
     int pixel_index_;
     
     bool is_angle_in_arc(T dx, T dy) const {
-        if (!is_arc_) return true;
+        if (arc_.is_full()) return true;
         
         T angle = atan2(dy, dx);
-        if (angle < 0) angle += T(2 * pi);
-        
-        if (start_angle_ <= end_angle_) {
-            return angle >= start_angle_ && angle <= end_angle_;
-        } else {
-            return angle >= start_angle_ || angle <= end_angle_;
-        }
+        if (angle < 0) angle += constants<T>::two_pi;
+        return arc_.contains(angle);
     }
     
     void add_pixel(T x, T y, T coverage) {
@@ -341,53 +330,55 @@ private:
     }
     
     void generate_pixels() {
-        pixel_count_ = 0;
-        pixel_index_ = 0;
-        
-        if (x_ > y_) {
-            this->done_ = true;
-            return;
+        // Columns from the top of the circle to its diagonal; the y-x symmetry gives the other octants
+        for (;;) {
+            pixel_count_ = 0;
+            pixel_index_ = 0;
+            if (radius_ < 0 || 2 * x_ * x_ > radius_ * radius_) {
+                this->done_ = true;
+                return;
+            }
+            generate_column();
+            if (pixel_count_ > 0) {
+                return;
+            }
+            // No pixels in arc, advance
+            x_ += 1;
         }
-        
+    }
+    
+    /// A pixel and its mirror images in the other quadrants, each position once
+    void add_quadrants(T dx, T dy, T coverage) {
+        add_pixel(center_.x + dx, center_.y + dy, coverage);
+        if (dx != 0) {
+            add_pixel(center_.x - dx, center_.y + dy, coverage);
+        }
+        if (dy != 0) {
+            add_pixel(center_.x + dx, center_.y - dy, coverage);
+        }
+        if (dx != 0 && dy != 0) {
+            add_pixel(center_.x - dx, center_.y - dy, coverage);
+        }
+    }
+    
+    void generate_column() {
         // Wu's algorithm: compute exact distance and coverage
         T exact_y = sqrt(radius_ * radius_ - x_ * x_);
         T floor_y = floor(exact_y);
         T frac_y = exact_y - floor_y;
         
-        // Add pixels with appropriate coverage
-        // Inner pixel
-        add_pixel(center_.x + x_, center_.y + floor_y, 1.0f - frac_y);
-        add_pixel(center_.x + x_, center_.y - floor_y, 1.0f - frac_y);
-        add_pixel(center_.x - x_, center_.y + floor_y, 1.0f - frac_y);
-        add_pixel(center_.x - x_, center_.y - floor_y, 1.0f - frac_y);
-        
-        // Outer pixel
-        if (frac_y > 0.01f) {
-            add_pixel(center_.x + x_, center_.y + floor_y + 1, frac_y);
-            add_pixel(center_.x + x_, center_.y - floor_y - 1, frac_y);
-            add_pixel(center_.x - x_, center_.y + floor_y + 1, frac_y);
-            add_pixel(center_.x - x_, center_.y - floor_y - 1, frac_y);
+        // Inner and outer pixel of the column
+        add_quadrants(x_, floor_y, T(1) - frac_y);
+        if (frac_y > T(0.01)) {
+            add_quadrants(x_, floor_y + 1, frac_y);
         }
         
-        // Also do y-x symmetry
+        // Their y-x mirror images; on the diagonal the inner pixel is its own image
         if (x_ != floor_y) {
-            add_pixel(center_.x + floor_y, center_.y + x_, 1.0f - frac_y);
-            add_pixel(center_.x + floor_y, center_.y - x_, 1.0f - frac_y);
-            add_pixel(center_.x - floor_y, center_.y + x_, 1.0f - frac_y);
-            add_pixel(center_.x - floor_y, center_.y - x_, 1.0f - frac_y);
-            
-            if (frac_y > 0.01f) {
-                add_pixel(center_.x + floor_y + 1, center_.y + x_, frac_y);
-                add_pixel(center_.x + floor_y + 1, center_.y - x_, frac_y);
-                add_pixel(center_.x - floor_y - 1, center_.y + x_, frac_y);
-                add_pixel(center_.x - floor_y - 1, center_.y - x_, frac_y);
-            }
+            add_quadrants(floor_y, x_, T(1) - frac_y);
         }
-        
-        if (pixel_count_ == 0) {
-            // No pixels in arc, advance
-            x_ += 1;
-            generate_pixels();
+        if (frac_y > T(0.01)) {
+            add_quadrants(floor_y + 1, x_, frac_y);
         }
     }
     
@@ -396,8 +387,7 @@ public:
      * @brief Construct antialiased circle iterator
      */
     aa_circle_iterator(point2<T> center, T radius)
-        : center_(center), radius_(radius), is_arc_(false), x_(0) {
-        y_ = radius_;
+        : center_(center), radius_(radius), x_(0) {
         generate_pixels();
     }
     
@@ -407,19 +397,7 @@ public:
     template<typename Angle>
     aa_circle_iterator(point2<T> center, T radius,
                       const Angle& start_angle, const Angle& end_angle)
-        : center_(center), radius_(radius), is_arc_(true), x_(0) {
-        
-        // Convert angles to radians
-        start_angle_ = static_cast<T>(to_radians(start_angle));
-        end_angle_ = static_cast<T>(to_radians(end_angle));
-        
-        // Normalize angles to [0, 2π]
-        while (start_angle_ < 0) start_angle_ += T(2 * pi);
-        while (end_angle_ < 0) end_angle_ += T(2 * pi);
-        while (start_angle_ >= T(2 * pi)) start_angle_ -= T(2 * pi);
-        while (end_angle_ >= T(2 * pi)) end_angle_ -= T(2 * pi);
-        
-        y_ = radius_;
+        : center_(center), radius_(radius), arc_(start_angle, end_angle), x_(0) {
         generate_pixels();
     }
     
@@ -453,29 +431,32 @@ private:
     point2i center_;
     int a_, b_;  // Semi-major and semi-minor axes
     int y_;
-    T start_angle_, end_angle_;
+    arc_range<T> arc_;
+    T start_angle_, end_angle_;  // The arc's normalised bounds
     
     bool is_angle_in_arc(T angle) const {
         // Normalize angle to [0, 2π]
-        while (angle < 0) angle += T(2 * pi);
-        while (angle >= T(2 * pi)) angle -= T(2 * pi);
-        
-        if (start_angle_ <= end_angle_) {
-            return angle >= start_angle_ && angle <= end_angle_;
-        } else {
-            return angle >= start_angle_ || angle <= end_angle_;
-        }
+        while (angle < 0) angle += constants<T>::two_pi;
+        while (angle >= constants<T>::two_pi) angle -= constants<T>::two_pi;
+        return arc_.contains(angle);
     }
     
+    /// An empty x range: no span in the row
+    static constexpr std::pair<int, int> no_range() { return {1, 0}; }
+    
     std::pair<int, int> compute_x_range(int y_offset) const {
-        // For ellipse: x²/a² + y²/b² = 1
-        // So x = ±a * sqrt(1 - y²/b²)
+        // The filled ellipse's row, which reaches the outline's outermost pixels
+        const int half_width = ellipse_row_half_width(a_, b_, y_offset);
+        if (half_width < 0) {
+            return no_range();
+        }
+        T x_offset = static_cast<T>(half_width);
+        int x_left = center_.x - half_width;
+        int x_right = center_.x + half_width;
+        if (arc_.is_full()) {
+            return {x_left, x_right};
+        }
         T y_normalized = static_cast<T>(y_offset) / static_cast<T>(b_);
-        if (abs(y_normalized) > 1) return {-1, -1};
-        
-        T x_offset = static_cast<T>(a_) * sqrt(1 - y_normalized * y_normalized);
-        int x_left = center_.x - static_cast<int>(x_offset);
-        int x_right = center_.x + static_cast<int>(x_offset);
         
         // Check angles at the endpoints
         // For ellipse, we need to use the parametric angle, not the geometric angle
@@ -483,8 +464,8 @@ private:
         T angle_right = atan2(static_cast<T>(y_offset) / static_cast<T>(b_), x_offset / static_cast<T>(a_));
         
         // Normalize angles
-        if (angle_left < 0) angle_left += T(2 * pi);
-        if (angle_right < 0) angle_right += T(2 * pi);
+        if (angle_left < 0) angle_left += constants<T>::two_pi;
+        if (angle_right < 0) angle_right += constants<T>::two_pi;
         
         bool left_in_arc = is_angle_in_arc(angle_left);
         bool right_in_arc = is_angle_in_arc(angle_right);
@@ -513,7 +494,7 @@ private:
         
         if (!left_in_arc && !right_in_arc) {
             if (!start_at_this_y && !end_at_this_y) {
-                return {-1, -1};
+                return no_range();
             }
             
             if (start_at_this_y && end_at_this_y) {
@@ -525,10 +506,10 @@ private:
                 if (start_angle_ > end_angle_) {
                     // Arc wraps around, check if this y is in wrapped region
                     T param_angle = asin(y_normalized);
-                    T param_angle_alt = T(pi) - param_angle;
+                    T param_angle_alt = constants<T>::pi - param_angle;
                     
-                    if (param_angle < 0) param_angle += T(2 * pi);
-                    if (param_angle_alt < 0) param_angle_alt += T(2 * pi);
+                    if (param_angle < 0) param_angle += constants<T>::two_pi;
+                    if (param_angle_alt < 0) param_angle_alt += constants<T>::two_pi;
                     
                     bool in_wrapped = (param_angle >= start_angle_ || param_angle <= end_angle_) ||
                                     (param_angle_alt >= start_angle_ || param_angle_alt <= end_angle_);
@@ -541,7 +522,7 @@ private:
                         }
                     }
                 }
-                return {-1, -1};
+                return no_range();
             }
         }
         
@@ -562,7 +543,7 @@ private:
             
             // Check if vertical line at center is in arc
             T param_angle_at_center = atan2(y_normalized, T(0));
-            if (param_angle_at_center < 0) param_angle_at_center += T(2 * pi);
+            if (param_angle_at_center < 0) param_angle_at_center += constants<T>::two_pi;
             if (is_angle_in_arc(param_angle_at_center)) {
                 x_min = center_.x;
             }
@@ -581,14 +562,14 @@ private:
             
             // Check if vertical line at center is in arc
             T param_angle_at_center = atan2(y_normalized, T(0));
-            if (param_angle_at_center < 0) param_angle_at_center += T(2 * pi);
+            if (param_angle_at_center < 0) param_angle_at_center += constants<T>::two_pi;
             if (is_angle_in_arc(param_angle_at_center)) {
                 x_max = center_.x;
             }
         }
         
         if (x_min > x_max) {
-            return {-1, -1};
+            return no_range();
         }
         
         return {x_min, x_max};
@@ -608,26 +589,22 @@ public:
             b_ = static_cast<int>(round(semi_minor));
         }
         
-        // Convert angles to radians
-        start_angle_ = static_cast<T>(to_radians(start_angle));
-        end_angle_ = static_cast<T>(to_radians(end_angle));
+        // The arc's normalised bounds, see arc_range
+        arc_ = arc_range<T>(start_angle, end_angle);
+        start_angle_ = arc_.start_angle();
+        end_angle_ = arc_.end_angle();
         
-        // Normalize angles
-        while (start_angle_ < 0) start_angle_ += T(2 * pi);
-        while (end_angle_ < 0) end_angle_ += T(2 * pi);
-        while (start_angle_ >= T(2 * pi)) start_angle_ -= T(2 * pi);
-        while (end_angle_ >= T(2 * pi)) end_angle_ -= T(2 * pi);
-        
-        y_ = -b_;
-        
-        if (a_ <= 0 || b_ <= 0) {
+        // A parametric angle needs both axes: a flat ellipse is drawn only as a full turn, its whole segment
+        if (a_ < 0 || b_ < 0 || ((a_ == 0 || b_ == 0) && !arc_.is_full())) {
             this->done_ = true;
+            return;
         }
+        y_ = -b_;
         
         // Skip to first valid span
         while (y_ <= b_) {
             auto [x_min, x_max] = compute_x_range(y_);
-            if (x_min != -1 && x_max != -1 && x_min <= x_max) break;
+            if (x_min <= x_max) break;
             y_++;
         }
         
@@ -640,7 +617,7 @@ public:
         auto [x_min, x_max] = compute_x_range(y_);
         // This should never return invalid spans as the constructor and operator++ 
         // should skip them, but let's be safe
-        if (x_min == -1 && x_max == -1) {
+        if (x_min > x_max) {
             // Return a degenerate span at center
             return {center_.y + y_, center_.x, center_.x};
         }
@@ -656,7 +633,7 @@ public:
             }
             
             auto [x_min, x_max] = compute_x_range(y_);
-            if (x_min != -1 && x_max != -1 && x_min <= x_max) break;
+            if (x_min <= x_max) break;
         } while (y_ <= b_);
         
         return *this;
@@ -665,6 +642,9 @@ public:
 /**
  * @brief Antialiased ellipse arc iterator
  * @tparam T Coordinate type (must be floating point)
+ *
+ * Steps the ellipse's parameter once from the arc's start to its end (a whole turn for a full arc), in steps
+ * of 1 / max(semi_major, semi_minor), and gives the pixels around each point.
  */
 template<typename T>
 class aa_ellipse_arc_iterator : public dda_iterator_base<aa_ellipse_arc_iterator<T>, aa_pixel<T>, T> {
@@ -681,10 +661,12 @@ public:
 private:
     point2<T> center_;
     T a_, b_;  // Semi-major and semi-minor axes
-    T start_angle_, end_angle_;
+    arc_range<T> arc_;
+    T start_angle_, end_angle_;  // The arc's normalised bounds
     
-    // Current angle for parametric generation
+    // Current angle for parametric generation, from the arc's start to sweep_end_
     T current_angle_;
+    T sweep_end_;
     T angle_step_;
     
     // Pixel buffer
@@ -692,29 +674,13 @@ private:
     int pixel_count_;
     int pixel_index_;
     
-    bool is_angle_in_arc(T angle) const {
-        // Normalize angle to [0, 2π]
-        while (angle < 0) angle += T(2 * pi);
-        while (angle >= T(2 * pi)) angle -= T(2 * pi);
-        
-        if (start_angle_ <= end_angle_) {
-            return angle >= start_angle_ && angle <= end_angle_;
-        } else {
-            return angle >= start_angle_ || angle <= end_angle_;
-        }
-    }
-    
     void generate_pixels() {
         pixel_count_ = 0;
         pixel_index_ = 0;
         
-        if (!is_angle_in_arc(current_angle_)) {
-            current_angle_ += angle_step_;
-            if (current_angle_ > end_angle_ + T(2 * pi)) {
-                this->done_ = true;
-                return;
-            }
-            generate_pixels();
+        // The sweep from the arc's start covers the arc once
+        if (current_angle_ > sweep_end_) {
+            this->done_ = true;
             return;
         }
         
@@ -758,20 +724,29 @@ public:
                            const Angle& start_angle, const Angle& end_angle)
         : center_(center), a_(semi_major), b_(semi_minor) {
         
-        // Convert angles to radians
-        start_angle_ = static_cast<T>(to_radians(start_angle));
-        end_angle_ = static_cast<T>(to_radians(end_angle));
-        
-        // Normalize angles
-        while (start_angle_ < 0) start_angle_ += T(2 * pi);
-        while (end_angle_ < 0) end_angle_ += T(2 * pi);
-        while (start_angle_ >= T(2 * pi)) start_angle_ -= T(2 * pi);
-        while (end_angle_ >= T(2 * pi)) end_angle_ -= T(2 * pi);
+        // The arc's normalised bounds, see arc_range
+        arc_ = arc_range<T>(start_angle, end_angle);
+        start_angle_ = arc_.start_angle();
+        end_angle_ = arc_.end_angle();
         
         current_angle_ = start_angle_;
+        if (arc_.is_full()) {
+            sweep_end_ = start_angle_ + constants<T>::two_pi;
+        } else if (end_angle_ >= start_angle_) {
+            sweep_end_ = end_angle_;
+        } else {
+            sweep_end_ = end_angle_ + constants<T>::two_pi;
+        }
         
         // Compute angle step based on curvature
         T max_radius = max(a_, b_);
+        if (!(max_radius > 0)) {
+            // No axis to step along
+            pixel_count_ = 0;
+            pixel_index_ = 0;
+            this->done_ = true;
+            return;
+        }
         angle_step_ = T(1) / max_radius;
         
         generate_pixels();

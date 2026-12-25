@@ -38,7 +38,7 @@ namespace euler::dda {
  * - Supports both full circles and arcs with angle constraints
  * - Handles degenerate cases (radius 0) correctly
  * - Avoids duplicate pixels at axis endpoints
- * - Compatible with prefetching for improved memory access patterns
+ * - Gives the same pixels, in the same order, as circle_iterator
  * 
  * @note The iterator produces pixels in a non-sequential order due to symmetry
  *       exploitation. Use a sorting pass if sequential ordering is required.
@@ -64,137 +64,16 @@ public:
     using batch_type = pixel_batch<pixel_type>;
     
 private:
-    // Circle parameters
-    point2i center_;
-    int radius_;
-    
-    // Midpoint algorithm state
-    int x_, y_;
-    int d_;  // Decision parameter
-    
-    // Arc support
-    bool is_arc_;
-    T start_angle_, end_angle_;
-    
-    // Batch state
+    // The pixels come from the plain iterator, so both give the same pixels in the same order
+    circle_iterator<T> pixels_;
     batch_type current_batch_;
-    bool done_;
-    
-    // 8-way symmetry points buffer
-    std::array<pixel_type, 8> octants_;
-    int octant_count_;
-    int octant_index_;
-    
-    // Prefetch distance
-    static constexpr int PREFETCH_DISTANCE = 16;
-    
-    bool is_angle_in_arc(int dx, int dy) const {
-        if (!is_arc_) return true;
-        
-        T angle = static_cast<T>(atan2(static_cast<double>(dy), static_cast<double>(dx)));
-        if (angle < 0) angle += T(2 * pi);
-        
-        if (start_angle_ <= end_angle_) {
-            return angle >= start_angle_ && angle <= end_angle_;
-        } else {
-            // Arc crosses 0 degrees
-            return angle >= start_angle_ || angle <= end_angle_;
-        }
-    }
-    
-    void generate_octants() {
-        octant_count_ = 0;
-        octant_index_ = 0;
-        
-        auto add_if_valid = [this](int x, int y) {
-            if (is_angle_in_arc(x - center_.x, y - center_.y)) {
-                octants_[static_cast<size_t>(octant_count_++)].pos = {x, y};
-            }
-        };
-        
-        // 8-way symmetry with special case handling
-        if (x_ == 0 && y_ == 0) {
-            // Center point only (radius 0)
-            add_if_valid(center_.x, center_.y);
-        } else if (x_ == 0) {
-            // On axes - only 4 points
-            add_if_valid(center_.x, center_.y + y_);
-            add_if_valid(center_.x, center_.y - y_);
-            add_if_valid(center_.x + y_, center_.y);
-            add_if_valid(center_.x - y_, center_.y);
-        } else if (y_ == 0) {
-            // On horizontal axis - only 2 points
-            add_if_valid(center_.x + x_, center_.y);
-            add_if_valid(center_.x - x_, center_.y);
-        } else if (x_ == y_) {
-            // On diagonal - only 4 points
-            add_if_valid(center_.x + x_, center_.y + y_);
-            add_if_valid(center_.x - x_, center_.y + y_);
-            add_if_valid(center_.x + x_, center_.y - y_);
-            add_if_valid(center_.x - x_, center_.y - y_);
-        } else {
-            // General case - all 8 points
-            add_if_valid(center_.x + x_, center_.y + y_);
-            add_if_valid(center_.x - x_, center_.y + y_);
-            add_if_valid(center_.x + x_, center_.y - y_);
-            add_if_valid(center_.x - x_, center_.y - y_);
-            add_if_valid(center_.x + y_, center_.y + x_);
-            add_if_valid(center_.x - y_, center_.y + x_);
-            add_if_valid(center_.x + y_, center_.y - x_);
-            add_if_valid(center_.x - y_, center_.y - x_);
-        }
-    }
-    
-    void advance_to_next_position() {
-        if (d_ < 0) {
-            d_ += 2 * x_ + 3;
-        } else {
-            d_ += 2 * (x_ - y_) + 5;
-            --y_;
-        }
-        ++x_;
-    }
     
     EULER_HOT
     void fill_batch() {
         current_batch_.clear();
-        
-        if (EULER_UNLIKELY(done_)) return;
-        
-        // Fill batch with pixels
-        while (!current_batch_.is_full() && !done_) {
-            // Add remaining octant points from previous iteration
-            while (octant_index_ < octant_count_ && !current_batch_.is_full()) {
-                current_batch_.add(octants_[static_cast<size_t>(octant_index_++)]);
-            }
-            
-            // If we've processed all octants, move to next position
-            if (octant_index_ >= octant_count_) {
-                if (x_ <= y_) {
-                    advance_to_next_position();
-                    if (x_ > y_) {
-                        done_ = true;
-                        break;
-                    }
-                    generate_octants();
-                } else {
-                    done_ = true;
-                    break;
-                }
-            }
-        }
-        
-        // Prefetch memory for next batch if applicable
-        if (!done_ && !current_batch_.is_empty()) {
-            prefetch_next_batch();
-        }
-    }
-    
-    void prefetch_next_batch() {
-        // Prefetch control points for future positions
-        int future_x = x_ + PREFETCH_DISTANCE;
-        if (future_x <= y_) {
-            prefetch_hint::prefetch_for_read(&center_);
+        while (!current_batch_.is_full() && pixels_ != dda_sentinel{}) {
+            current_batch_.add(*pixels_);
+            ++pixels_;
         }
     }
     
@@ -211,25 +90,7 @@ public:
      * @note For radius 0, generates a single pixel at the center
      */
     batched_circle_iterator(point2<T> center, T radius) 
-        : is_arc_(false), done_(false) {
-        if constexpr (std::is_integral_v<T>) {
-            center_ = center;
-            radius_ = radius;
-        } else {
-            center_ = round(center);
-            radius_ = static_cast<int>(round(radius));
-        }
-        
-        // Initialize midpoint algorithm
-        x_ = 0;
-        y_ = radius_;
-        d_ = 1 - radius_;
-        
-        // Generate first set of octants
-        generate_octants();
-        octant_index_ = 0;
-        
-        // Fill first batch
+        : pixels_(center, radius) {
         fill_batch();
     }
     
@@ -251,42 +112,7 @@ public:
     template<typename Angle>
     batched_circle_iterator(point2<T> center, T radius, 
                            const Angle& start_angle, const Angle& end_angle)
-        : is_arc_(true), done_(false) {
-        if constexpr (std::is_integral_v<T>) {
-            center_ = center;
-            radius_ = radius;
-        } else {
-            center_ = round(center);
-            radius_ = static_cast<int>(round(radius));
-        }
-        
-        // Convert angles to radians
-        if constexpr (std::is_same_v<Angle, T>) {
-            // Assume already in radians
-            start_angle_ = start_angle;
-            end_angle_ = end_angle;
-        } else {
-            // Convert from angle type to radians
-            start_angle_ = static_cast<T>(to_radians(start_angle));
-            end_angle_ = static_cast<T>(to_radians(end_angle));
-        }
-        
-        // Normalize angles to [0, 2π)
-        while (start_angle_ < 0) start_angle_ += T(2 * pi);
-        while (start_angle_ >= T(2 * pi)) start_angle_ -= T(2 * pi);
-        while (end_angle_ < 0) end_angle_ += T(2 * pi);
-        while (end_angle_ >= T(2 * pi)) end_angle_ -= T(2 * pi);
-        
-        // Initialize midpoint algorithm
-        x_ = 0;
-        y_ = radius_;
-        d_ = 1 - radius_;
-        
-        // Generate first set of octants
-        generate_octants();
-        octant_index_ = 0;
-        
-        // Fill first batch
+        : pixels_(center, radius, start_angle, end_angle) {
         fill_batch();
     }
     
@@ -311,7 +137,7 @@ public:
      * and the current batch is empty.
      */
     bool at_end() const {
-        return done_ && current_batch_.is_empty();
+        return current_batch_.is_empty();
     }
     
     /**
@@ -322,11 +148,7 @@ public:
      * has already generated all pixels, this method clears the current batch.
      */
     batched_circle_iterator& next_batch() {
-        if (!done_) {
-            fill_batch();
-        } else {
-            current_batch_.clear();
-        }
+        fill_batch();
         return *this;
     }
     
@@ -366,8 +188,8 @@ public:
  * batches of spans for efficient rendering. Each span represents a horizontal
  * line segment within the circle.
  * 
- * The iterator uses the standard circle equation x² + y² = r² to calculate
- * the horizontal extent at each y-coordinate, working from top to bottom.
+ * Each span's extent comes from circle_row_half_width, so the spans are those of
+ * filled_circle_iterator, from the row at +radius to the row at -radius.
  * 
  * Example usage:
  * @code
@@ -402,9 +224,9 @@ private:
         
         if (EULER_UNLIKELY(done_)) return;
         
-        // Generate spans from top to bottom
-        while (!current_batch_.is_full() && y_ >= -radius_) {
-            int x = static_cast<int>(sqrt(static_cast<double>(radius_ * radius_ - y_ * y_)));
+        // Generate spans from the row at +radius to the row at -radius
+        while (!current_batch_.is_full() && !done_) {
+            const int x = circle_row_half_width(radius_, y_);
             
             span_type span;
             span.y = center_.y + y_;
@@ -412,11 +234,11 @@ private:
             span.x_end = center_.x + x;
             
             current_batch_.add(span);
-            --y_;
-        }
-        
-        if (y_ < -radius_) {
-            done_ = true;
+            if (y_ == -radius_) {
+                done_ = true;
+            } else {
+                --y_;
+            }
         }
     }
     
@@ -425,7 +247,7 @@ public:
      * @brief Construct filled circle iterator
      */
     batched_filled_circle_iterator(point2<T> center, T radius)
-        : done_(false) {
+        : y_(0), done_(false) {
         if constexpr (std::is_integral_v<T>) {
             center_ = center;
             radius_ = radius;
@@ -434,6 +256,10 @@ public:
             radius_ = static_cast<int>(round(radius));
         }
         
+        if (radius_ < 0) {
+            done_ = true;
+            return;
+        }
         y_ = radius_;
         fill_batch();
     }
