@@ -520,9 +520,19 @@ TEST_CASE("Ellipse rows of large axes") {
             CAPTURE(dy);
             const int half = ellipse_row_half_width(a, b, dy);
             CHECK(ellipse_contains(a, b, half, dy));
-            CHECK_FALSE(ellipse_contains(a, b, half + 1, dy));
             CHECK(ellipse_contains(b, a, dy, half));
-            CHECK_FALSE(ellipse_contains(b, a, dy, half + 1));
+            // A row as wide as the ellipse ends at a, with no pixel past it to ask about
+            if (half < a) {
+                CHECK_FALSE(ellipse_contains(a, b, half + 1, dy));
+                CHECK_FALSE(ellipse_contains(b, a, dy, half + 1));
+            } else {
+                CHECK(half == a);
+            }
+            // The outline's run starts right after the next row out ends, or at its own end
+            const span run = ellipse_row_outline(a, b, dy);
+            const int next = dy < b ? ellipse_row_half_width(a, b, dy + 1) : -1;
+            CHECK(run.x_end == half);
+            CHECK(run.x_start == static_cast<int>(std::min<std::int64_t>(std::int64_t{next} + 1, half)));
             // A pixel or less from the answer, so the row costs O(1)
             const auto estimate = euler::dda::detail::ellipse_row_estimate(
                 static_cast<std::uint64_t>(a), static_cast<std::uint64_t>(b), static_cast<std::uint64_t>(dy));

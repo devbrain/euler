@@ -154,7 +154,7 @@ inline span circle_row_outline(int radius, int dy) noexcept {
     const std::uint64_t y = detail::magnitude(dy);
     const int outer = y < static_cast<std::uint64_t>(radius)
                           ? circle_row_half_width(radius, static_cast<int>(y + 1)) : -1;
-    return {dy, outer + 1 < last ? outer + 1 : last, last};
+    return {dy, outer < last ? outer + 1 : last, last};
 }
 
 /**

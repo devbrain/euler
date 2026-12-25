@@ -138,7 +138,7 @@ inline span ellipse_row_outline(int semi_major, int semi_minor, int dy) noexcept
     const std::uint64_t y = detail::magnitude(dy);
     const int outer = y < static_cast<std::uint64_t>(semi_minor)
                           ? ellipse_row_half_width(semi_major, semi_minor, static_cast<int>(y + 1)) : -1;
-    return {dy, outer + 1 < last ? outer + 1 : last, last};
+    return {dy, outer < last ? outer + 1 : last, last};
 }
 
 /**
@@ -244,7 +244,7 @@ private:
         while (run_end_ < a_ && ellipse_contains(a_, b_, run_end_ + 1, y_)) {
             ++run_end_;
         }
-        x_ = outer_end + 1 < run_end_ ? outer_end + 1 : run_end_;
+        x_ = outer_end < run_end_ ? outer_end + 1 : run_end_;
         return true;
     }
     

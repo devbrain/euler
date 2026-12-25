@@ -489,7 +489,9 @@ TEST_CASE("Circle rows and columns of large radii") {
             CHECK(circle_row_half_width(radius, -dy) == half);
             const span run = circle_row_outline(radius, dy);
             CHECK(run.x_end == half);
-            CHECK(run.x_start <= run.x_end);
+            // The run starts right after the next row out ends, or at its own end
+            const int next = dy < radius ? circle_row_half_width(radius, dy + 1) : -1;
+            CHECK(run.x_start == static_cast<int>(std::min<std::int64_t>(std::int64_t{next} + 1, half)));
         }
         CHECK(circle_row_half_width(radius, 0) == radius);
         CHECK(circle_row_half_width(radius, radius) > 0);
