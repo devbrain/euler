@@ -8,6 +8,11 @@
 
 using namespace euler;
 
+namespace {
+    template<typename A, typename B>
+    concept adds_in_place = requires(A& a, const B& b) { a += b; };
+}
+
 TEST_CASE("point3 type traits") {
     SUBCASE("is standard layout") {
         CHECK(std::is_standard_layout_v<point3f>);
@@ -277,6 +282,25 @@ TEST_CASE("point3 arithmetic operations") {
         CHECK(p3.y == 2.0f);
         CHECK(p3.z == 3.0f);
     }
+
+    SUBCASE("compound assignment is the operator, assigned back") {
+        point3f p = p1;
+        CHECK(&(p += v) == &p);
+        CHECK(p == p1 + v);
+        p = p1;
+        CHECK(&(p -= v) == &p);
+        CHECK(p == p1 - v);
+        p = p1;
+        CHECK(&(p *= 2.0f) == &p);
+        CHECK(p == p1 * 2.0f);
+        p = p1;
+        CHECK(&(p /= 2.0f) == &p);
+        CHECK(p == p1 / 2.0f);
+
+        // Points do not add
+        static_assert(adds_in_place<point3f, vector<float, 3>>);
+        static_assert(!adds_in_place<point3f, point3f>);
+    }
 }
 
 TEST_CASE("point3 comparison") {
@@ -334,6 +358,14 @@ TEST_CASE("point3 geometric operations") {
         CHECK(p.x == 5.0f);
         CHECK(p.y == 10.0f);
         CHECK(p.z == 15.0f);
+    }
+
+    SUBCASE("lerp is a + t(b - a)") {
+        const point3f a(0.1f, -3.7f, 1e8f);
+        const point3f b(0.7f, 2.9f, 1.0f);
+        for (const float t : {0.0f, 0.3f, 0.77f, 1.0f}) {
+            CHECK(lerp(a, b, t) == a + t * (b - a));
+        }
     }
     
     SUBCASE("barycentric") {

@@ -2,6 +2,14 @@
 #include <euler/vector/vector.hh>
 #include <euler/vector/vector_ops.hh>
 
+namespace {
+    template<typename A, typename B>
+    concept adds_in_place = requires(A& a, const B& b) { a += b; };
+
+    template<typename A, typename B>
+    concept multiplies_in_place = requires(A& a, const B& b) { a *= b; };
+}
+
 TEST_CASE("euler::vector arithmetic is element-wise") {
     using namespace euler;
 
@@ -109,5 +117,48 @@ TEST_CASE("euler::vector arithmetic is element-wise") {
         CHECK(half[0] == 1);
         CHECK(half[1] == 2);
         CHECK(half[2] == 3);
+    }
+
+    SUBCASE("compound assignment is the operator, assigned back") {
+        const vec4<float> a(1, 2, 3, 4);
+        const vec4<float> b(5, 6, 7, 9);
+
+        vec4<float> v = a;
+        CHECK(&(v += b) == &v);
+        CHECK(v == a + b);
+        v = a;
+        CHECK(&(v -= b) == &v);
+        CHECK(v == a - b);
+        v = a;
+        CHECK(&(v *= b) == &v);
+        CHECK(v == a * b);
+        v = a;
+        CHECK(&(v /= b) == &v);
+        CHECK(v == a / b);
+
+        v = a;
+        v += 2.5f;
+        CHECK(v == a + 2.5f);
+        v = a;
+        v -= 2.5f;
+        CHECK(v == a - 2.5f);
+        v = a;
+        v *= 2.5f;
+        CHECK(v == a * 2.5f);
+        v = a;
+        v /= 2.5f;
+        CHECK(v == a / 2.5f);
+
+        // In the scalar's type, as the operator
+        vec3<int> n(3, 5, 7);
+        n *= 0.5;
+        CHECK(n == vec3<int>(1, 2, 3));
+
+        // Only where the operator's result fits the vector
+        static_assert(adds_in_place<vec3<float>, vec3<float>>);
+        static_assert(!adds_in_place<vec4<float>, vec3<float>>);
+        static_assert(!adds_in_place<vec3<float>, row_vector<float, 3>>);
+        static_assert(!multiplies_in_place<vec3<float>, row_vector<float, 3>>);
+        static_assert(!adds_in_place<const vec3<float>, vec3<float>>);
     }
 }

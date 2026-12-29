@@ -1,5 +1,6 @@
 #include <euler/math/basic.hh>
 #include <euler/vector/vector.hh>
+#include <euler/vector/vector_ops.hh>
 #include <euler/matrix/matrix.hh>
 #include <euler/core/approx_equal.hh>
 #include <doctest/doctest.h>
@@ -226,6 +227,45 @@ TEST_CASE("Basic math functions - Utility functions") {
         CHECK(approx_equal(mix(0.0f, 10.0f, 0.5f), 5.0f));
         CHECK(approx_equal(mix(0.0f, 10.0f, 0.0f), 0.0f));
         CHECK(approx_equal(mix(0.0f, 10.0f, 1.0f), 10.0f));
+    }
+
+    SUBCASE("Lerp function: (1 - t)a + tb, as mix and as each component of two vectors' lerp") {
+        CHECK(lerp(2.0f, 10.0f, 0.0f) == 2.0f);
+        CHECK(lerp(2.0f, 10.0f, 0.25f) == 4.0f);
+        CHECK(lerp(2.0f, 10.0f, 1.0f) == 10.0f);
+        // Exact at t = 1, where a + t(b - a) gives 0: 1 - 1e8 rounds to -1e8
+        CHECK(lerp(1e8f, 1.0f, 1.0f) == 1.0f);
+
+        const vec3f a(0.1f, -3.7f, 1e8f);
+        const vec3f b(0.7f, 2.9f, 1.0f);
+        for (const float t : {0.0f, 0.3f, 0.5f, 0.77f, 1.0f}) {
+            const vec3f v = lerp(a, b, t);
+            for (size_t i = 0; i < 3; ++i) {
+                CHECK(lerp(a[i], b[i], t) == v[i]);
+                CHECK(mix(a[i], b[i], t) == v[i]);
+                CHECK(v[i] == (1.0f - t) * a[i] + t * b[i]);
+            }
+        }
+    }
+
+    SUBCASE("Smoothstep function: t * t * (3 - 2t), as each component of a vector's smoothstep") {
+        CHECK(smoothstep(1.0f, 3.0f, 0.0f) == 0.0f);
+        CHECK(smoothstep(1.0f, 3.0f, 1.0f) == 0.0f);
+        CHECK(smoothstep(1.0f, 3.0f, 2.0f) == 0.5f);
+        CHECK(smoothstep(1.0f, 3.0f, 3.0f) == 1.0f);
+        CHECK(smoothstep(1.0f, 3.0f, 9.0f) == 1.0f);
+        // t = 1/4: 1/16 of 5/2
+        CHECK(smoothstep(0.0f, 4.0f, 1.0f) == 0.15625f);
+
+        const vec4f x(-0.3f, 0.2f, 0.61f, 1.4f);
+        const vec4f by_scalars = smoothstep(0.0f, 1.0f, x);
+        const vec4f lo(-1.0f, 0.1f, 0.5f, 0.0f);
+        const vec4f hi(1.0f, 0.9f, 2.0f, 1.0f);
+        const vec4f by_vectors = smoothstep(lo, hi, x);
+        for (size_t i = 0; i < 4; ++i) {
+            CHECK(smoothstep(0.0f, 1.0f, x[i]) == by_scalars[i]);
+            CHECK(smoothstep(lo[i], hi[i], x[i]) == by_vectors[i]);
+        }
     }
     
     SUBCASE("Saturate function") {

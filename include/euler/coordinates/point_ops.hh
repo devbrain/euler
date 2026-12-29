@@ -186,6 +186,64 @@ constexpr point3<T> operator/(const point3<T>& p, T s) {
     return {p.x / s, p.y / s, p.z / s};
 }
 
+// Compound assignment: each operator above, assigned back to the point
+
+/// `p += v` is `p = p + v`.
+template<typename T>
+constexpr point2<T>& operator+=(point2<T>& p, const vector<T, 2>& v) {
+    p = p + v;
+    return p;
+}
+
+/// `p -= v` is `p = p - v`.
+template<typename T>
+constexpr point2<T>& operator-=(point2<T>& p, const vector<T, 2>& v) {
+    p = p - v;
+    return p;
+}
+
+/// `p *= s` is `p = p * s`.
+template<typename T>
+constexpr point2<T>& operator*=(point2<T>& p, T s) {
+    p = p * s;
+    return p;
+}
+
+/// `p /= s` is `p = p / s`.
+template<typename T>
+constexpr point2<T>& operator/=(point2<T>& p, T s) {
+    p = p / s;
+    return p;
+}
+
+/// `p += v` is `p = p + v`.
+template<typename T>
+constexpr point3<T>& operator+=(point3<T>& p, const vector<T, 3>& v) {
+    p = p + v;
+    return p;
+}
+
+/// `p -= v` is `p = p - v`.
+template<typename T>
+constexpr point3<T>& operator-=(point3<T>& p, const vector<T, 3>& v) {
+    p = p - v;
+    return p;
+}
+
+/// `p *= s` is `p = p * s`.
+template<typename T>
+constexpr point3<T>& operator*=(point3<T>& p, T s) {
+    p = p * s;
+    return p;
+}
+
+/// `p /= s` is `p = p / s`.
+template<typename T>
+constexpr point3<T>& operator/=(point3<T>& p, T s) {
+    p = p / s;
+    return p;
+}
+
 // Comparison operators
 
 /**
@@ -390,7 +448,12 @@ point3<T> midpoint(const point3<T>& a, const point3<T>& b) {
 }
 
 /**
- * @brief Linear interpolation between two 2D points
+ * @brief Linear interpolation between two 2D points: a + t(b - a)
+ *
+ * The start point moved the part @p t of the way to @p b: exactly @p a at t = 0. Scalars and
+ * vectors interpolate as (1 - t)a + tb instead, exact at both ends, and the two can differ by
+ * a rounding between; at t = 1 this one can miss @p b by the rounding of b - a.
+ *
  * @param a Start point (t=0)
  * @param b End point (t=1)
  * @param t Interpolation parameter [0,1]
@@ -404,7 +467,12 @@ constexpr point2<T> lerp(const point2<T>& a, const point2<T>& b, T t) {
 }
 
 /**
- * @brief Linear interpolation between two 3D points
+ * @brief Linear interpolation between two 3D points: a + t(b - a)
+ *
+ * The start point moved the part @p t of the way to @p b: exactly @p a at t = 0. Scalars and
+ * vectors interpolate as (1 - t)a + tb instead, exact at both ends, and the two can differ by
+ * a rounding between; at t = 1 this one can miss @p b by the rounding of b - a.
+ *
  * @param a Start point (t=0)
  * @param b End point (t=1)
  * @param t Interpolation parameter [0,1]

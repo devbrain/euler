@@ -5,7 +5,59 @@
 
 using namespace euler;
 
+namespace {
+    template<typename A, typename B>
+    concept adds_in_place = requires(A& a, const B& b) { a += b; };
+
+    template<typename A, typename B>
+    concept multiplies_in_place = requires(A& a, const B& b) { a *= b; };
+}
+
 TEST_CASE("Matrix arithmetic") {
+    SUBCASE("Compound assignment is the operator, assigned back") {
+        const matrix<float, 2, 2> a{{1, 2}, {3, 4}};
+        const matrix<float, 2, 2> b{{5, 6}, {7, 8}};
+
+        matrix<float, 2, 2> m = a;
+        CHECK(&(m += b) == &m);
+        CHECK(m == a + b);
+        m = a;
+        CHECK(&(m -= b) == &m);
+        CHECK(m == a - b);
+        m = a;
+        CHECK(&(m *= b) == &m);
+        CHECK(m == a * b);
+        CHECK(m(0, 0) == 19.0f);  // the product: 1*5 + 2*7
+        m = a;
+        CHECK(&(m /= b) == &m);
+        CHECK(m == a / b);
+
+        m = a;
+        m += 2.0f;
+        CHECK(m == a + 2.0f);
+        m = a;
+        m -= 2.0f;
+        CHECK(m == a - 2.0f);
+        m = a;
+        m *= 2.0f;
+        CHECK(m == a * 2.0f);
+        m = a;
+        m /= 2.0f;
+        CHECK(m == a / 2.0f);
+
+        // A product that keeps the shape
+        const matrix<float, 2, 3> r0{{1, 2, 3}, {4, 5, 6}};
+        const matrix<float, 3, 3> s{{0, 1, 0}, {1, 0, 0}, {0, 0, 2}};
+        matrix<float, 2, 3> r = r0;
+        r *= s;
+        CHECK(r == r0 * s);
+
+        // Only where the operator's result fits the matrix
+        static_assert(multiplies_in_place<matrix<float, 2, 3>, matrix<float, 3, 3>>);
+        static_assert(!multiplies_in_place<matrix<float, 2, 2>, matrix<float, 2, 3>>);
+        static_assert(!adds_in_place<matrix<float, 2, 2>, matrix<float, 3, 3>>);
+    }
+
     SUBCASE("Sum and difference") {
         matrix<float, 2, 2> a{{1, 2}, {3, 4}};
         matrix<float, 2, 2> b{{5, 6}, {7, 8}};

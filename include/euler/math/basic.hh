@@ -709,10 +709,21 @@ inline matrix<T, M, N, CM> step(S edge, const matrix<T, M, N, CM>& m) {
 // Additional utility functions
 // ============================================================================
 
-// Mix function (alias for lerp) - already implemented in vector_ops.hh
+/// a(1 - t) + bt: the scalar lerp, under GLSL's name.
 template<typename T>
 inline auto mix(T a, T b, T t) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return a * (T(1) - t) + b * t;
+}
+
+/**
+ * @brief (1 - t)a + tb, as mix: what lerp gives each component of two vectors
+ *
+ * It is @p a at t = 0 and @p b at t = 1 exactly. The lerp of two points is a + t(b - a)
+ * instead, exact at t = 0 only, and the two can differ by a rounding between.
+ */
+template<typename T>
+inline auto lerp(T a, T b, T t) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+    return mix(a, b, t);
 }
 
 // Clamp function
@@ -725,6 +736,19 @@ inline auto clamp(T x, T min_val, T max_val) -> std::enable_if_t<std::is_arithme
 template<typename T>
 inline auto saturate(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return clamp(x, T(0), T(1));
+}
+
+/**
+ * @brief Hermite smoothing of @p x between @p edge0 and @p edge1: what smoothstep gives each
+ * component of a vector
+ *
+ * With t = (x - edge0) / (edge1 - edge0) clamped to [0, 1], it is t * t * (3 - 2t): 0 up to
+ * @p edge0, 1 from @p edge1, and smooth between.
+ */
+template<typename T>
+inline auto smoothstep(T edge0, T edge1, T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+    const T t = clamp((x - edge0) / (edge1 - edge0), T(0), T(1));
+    return t * t * (T(3) - T(2) * t);
 }
 
 // Vector version

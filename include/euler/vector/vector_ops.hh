@@ -186,7 +186,12 @@ auto angle_between(const A& a, const B& b) {
 // Component-wise
 // -----------------------------------------------------------------------------
 
-/// (1 - t) a + t b.
+/**
+ * @brief (1 - t)a + tb, component by component, as the scalar lerp and mix
+ *
+ * It is @p a at t = 0 and @p b at t = 1 exactly. The lerp of two points is a + t(b - a)
+ * instead, exact at t = 0 only, and the two can differ by a rounding between.
+ */
 template<vector_like A, vector_like B, typename S>
     requires (detail::same_shape<A, B> && std::is_arithmetic_v<S>)
 auto lerp(const A& a, const B& b, S t) {

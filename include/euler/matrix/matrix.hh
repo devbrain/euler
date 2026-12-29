@@ -781,6 +781,44 @@ constexpr std::remove_cvref_t<A> operator/(S s, const A& a) {
     return detail::map(a, [k](T x) { return detail::to<T>(k / detail::to<K>(x)); });
 }
 
+/**
+ * @brief `a += b` is `a = a + b`, wherever that is defined
+ *
+ * So @p b is a matrix or vector of the same shape, or a scalar. `-=`, `*=` and `/=` follow
+ * their operators the same way: `*=` multiplies two vectors element-wise, and a matrix by a
+ * matrix whose product has its shape.
+ */
+template<matrix_like A, typename B>
+    requires requires(A& a, const B& b) { a = a + b; }
+constexpr A& operator+=(A& a, const B& b) {
+    a = a + b;
+    return a;
+}
+
+/// `a -= b` is `a = a - b`, wherever that is defined.
+template<matrix_like A, typename B>
+    requires requires(A& a, const B& b) { a = a - b; }
+constexpr A& operator-=(A& a, const B& b) {
+    a = a - b;
+    return a;
+}
+
+/// `a *= b` is `a = a * b`, wherever that is defined.
+template<matrix_like A, typename B>
+    requires requires(A& a, const B& b) { a = a * b; }
+constexpr A& operator*=(A& a, const B& b) {
+    a = a * b;
+    return a;
+}
+
+/// `a /= b` is `a = a / b`, wherever that is defined.
+template<matrix_like A, typename B>
+    requires requires(A& a, const B& b) { a = a / b; }
+constexpr A& operator/=(A& a, const B& b) {
+    a = a / b;
+    return a;
+}
+
 /// The reciprocal of every element.
 template<matrix_like A>
 constexpr std::remove_cvref_t<A> reciprocal(const A& a) {

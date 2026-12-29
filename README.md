@@ -174,12 +174,15 @@ are plain loops over fixed sizes, which the compiler unrolls and vectorizes.
 ## Mathematical Operations
 
 ### Vector Operations
-- Arithmetic: `+`, `-`, `*`, `/`
+- Arithmetic: `+`, `-`, `*`, `/`, and `+=`, `-=`, `*=`, `/=`
 - Geometric: `dot()`, `cross()`, `norm()`, `normalize()`
-- Component-wise: `min()`, `max()`, `abs()`, `clamp()`
+- Component-wise: `min()`, `max()`, `abs()`, `clamp()`, `smoothstep()`
+- Interpolation: `lerp()` is (1 - t)a + tb for vectors and scalars (`mix()` for scalars too),
+  exact at both ends; for points (`point2`, `point3`, which also take `+=` and `-=` a vector,
+  `*=` and `/=` a scalar) it is a + t(b - a), exact at t = 0 only
 
 ### Matrix Operations
-- Arithmetic: `+`, `-`, `*`
+- Arithmetic: `+`, `-`, `*`, `/` (element-wise or by a scalar), and `+=`, `-=`, `*=`, `/=`
 - Linear algebra: `transpose()`, `inverse()`, `determinant()`
 - Transformations: `rotation_x()`, `scale()`, `translation()`
 
