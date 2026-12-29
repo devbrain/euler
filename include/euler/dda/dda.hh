@@ -45,14 +45,12 @@
  * - Useful for perspective-correct interpolation
  * 
  * @subsection clipping Clipping Support
- * - Rectangle-based clipping for all iterators
- * - Cohen-Sutherland algorithm for line clipping
- * - Sutherland-Hodgman for polygon clipping
- * - Automatic handling of partially visible primitives
+ * - rectangle<T>::clip_line() clips a segment to a rectangle, its edges included (Liang-Barsky)
+ * - line_iterator's clipped constructor walks the line between the clipped ends
  * 
  * @code
  * // Example: Clipping a line to screen bounds
- * rectangle<int> screen{{0, 0}, {1920, 1080}};
+ * rectangle<float> screen{{0, 0}, {1919, 1079}};
  * point2f p1{-100, 500}, p2{2000, 600};
  * 
  * if (screen.clip_line(p1, p2)) {

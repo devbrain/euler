@@ -371,3 +371,126 @@ TEST_CASE("Line iterator edge cases") {
         CHECK(int_pixels == float_pixels);
     }
 }
+TEST_CASE("rectangle::clip_line keeps the part of a segment inside the rectangle, its edges included") {
+    const rectangle<int> box{{0, 0}, {10, 10}};
+
+    SUBCASE("A segment inside stays as it is") {
+        point2i a{1, 2}, b{9, 8};
+        CHECK(box.clip_line(a, b));
+        CHECK(a == point2i{1, 2});
+        CHECK(b == point2i{9, 8});
+    }
+
+    SUBCASE("A segment outside is refused and left as it was") {
+        point2i a{-5, -1}, b{-1, -5};      // beside the corner, not through it
+        CHECK_FALSE(box.clip_line(a, b));
+        CHECK(a == point2i{-5, -1});
+        CHECK(b == point2i{-1, -5});
+        point2i c{11, 0}, d{11, 10};       // parallel to an edge, past it
+        CHECK_FALSE(box.clip_line(c, d));
+        point2i lone_start{-3, 4}, lone_end{-3, 4};     // a point outside
+        CHECK_FALSE(box.clip_line(lone_start, lone_end));
+    }
+
+    SUBCASE("A segment across the rectangle ends on its edges, each end in its order") {
+        point2i a{-10, 5}, b{20, 5};
+        CHECK(box.clip_line(a, b));
+        CHECK(a == point2i{0, 5});
+        CHECK(b == point2i{10, 5});
+        point2i c{5, 20}, d{5, -20};
+        CHECK(box.clip_line(c, d));
+        CHECK(c == point2i{5, 10});
+        CHECK(d == point2i{5, 0});
+    }
+
+    SUBCASE("A segment on an edge, or touching a corner, is inside") {
+        point2i a{0, -5}, b{0, 15};
+        CHECK(box.clip_line(a, b));
+        CHECK(a == point2i{0, 0});
+        CHECK(b == point2i{0, 10});
+        point2i c{-5, 5}, d{5, -5};        // through the corner (0, 0) only
+        CHECK(box.clip_line(c, d));
+        CHECK(c == point2i{0, 0});
+        CHECK(d == point2i{0, 0});
+    }
+
+    SUBCASE("Integer ends are rounded to the nearest point, which stays inside") {
+        point2i a{-3, 0}, b{7, 3};          // crosses x = 0 at y = 0.9
+        CHECK(box.clip_line(a, b));
+        CHECK(a == point2i{0, 1});
+        CHECK(b == point2i{7, 3});
+        for (int x = -20; x <= 30; ++x) {
+            for (int y = -20; y <= 30; y += 7) {
+                point2i p{x, y}, q{10 - x, 13 - y};
+                if (box.clip_line(p, q)) {
+                    CHECK(box.contains(p));
+                    CHECK(box.contains(q));
+                }
+            }
+        }
+    }
+
+    SUBCASE("Floating-point ends land on the edges they cross") {
+        const rectangle<float> unit{{0.0f, 0.0f}, {1.0f, 1.0f}};
+        point2f a{-1.0f, -1.0f}, b{2.0f, 2.0f};
+        CHECK(unit.clip_line(a, b));
+        CHECK(a.x == doctest::Approx(0.0f));
+        CHECK(a.y == doctest::Approx(0.0f));
+        CHECK(b.x == doctest::Approx(1.0f));
+        CHECK(b.y == doctest::Approx(1.0f));
+        CHECK(unit.contains(a));
+        CHECK(unit.contains(b));
+    }
+
+    SUBCASE("Double ends stay inside where the arithmetic falls an ulp short of the edge") {
+        const rectangle<double> box2{{0.1, 0.3}, {1.7, 2.9}};
+        point2<double> a{-0.24940383372209318, 1.7203129831379176};
+        point2<double> b{1.7062208754981443, 1.8582210639415209};
+        CHECK(box2.clip_line(a, b));
+        CHECK(a.x == 0.1);                  // p1 + t (p2 - p1) is 0.099999999999999978 here
+        CHECK(box2.contains(a));
+        CHECK(box2.contains(b));
+    }
+
+    SUBCASE("A rectangle of no points takes nothing") {
+        const rectangle<int> none{{5, 5}, {4, 4}};
+        point2i a{0, 0}, b{10, 10};
+        CHECK_FALSE(none.clip_line(a, b));
+    }
+}
+
+TEST_CASE("The clipped line iterator walks the line between the clipped ends") {
+    const rectangle<int> box{{0, 0}, {10, 10}};
+    const auto walk = [](auto it) {
+        std::vector<point2i> pixels;
+        for (; it != dda_sentinel{}; ++it) {
+            pixels.push_back((*it).pos);
+        }
+        return pixels;
+    };
+
+    SUBCASE("Integer ends") {
+        const auto clipped = walk(line_iterator<int>(point2i{-10, 5}, point2i{20, 5}, box));
+        REQUIRE(clipped.size() == 11);
+        CHECK(clipped.front() == point2i{0, 5});
+        CHECK(clipped.back() == point2i{10, 5});
+        for (const auto& p : clipped) {
+            CHECK(box.contains(p));
+        }
+        CHECK(walk(line_iterator<int>(point2i{1, 2}, point2i{9, 8}, box)) ==
+              walk(line_iterator<int>(point2i{1, 2}, point2i{9, 8})));
+    }
+
+    SUBCASE("No part inside, no pixels") {
+        CHECK(walk(line_iterator<int>(point2i{-5, -1}, point2i{-1, -5}, box)).empty());
+    }
+
+    SUBCASE("Floating-point ends") {
+        const rectangle<float> screen{{0.0f, 0.0f}, {10.0f, 10.0f}};
+        const auto clipped = walk(line_iterator<float>(point2f{-10.0f, 5.0f}, point2f{20.0f, 5.0f}, screen));
+        REQUIRE(clipped.size() == 11);
+        CHECK(clipped.front() == point2i{0, 5});
+        CHECK(clipped.back() == point2i{10, 5});
+        CHECK(walk(line_iterator<float>(point2f{-5.0f, -1.0f}, point2f{-1.0f, -5.0f}, screen)).empty());
+    }
+}

@@ -14,6 +14,7 @@
  */
 #pragma once
 
+#include <cmath>
 #include <cstddef>
 #include <euler/coordinates/point2.hh>
 #include <euler/core/types.hh>
@@ -264,8 +265,75 @@ struct rectangle {
                p.y >= min.y && p.y <= max.y;
     }
     
-    /// Clip line segment to rectangle (Cohen-Sutherland)
+    /**
+     * @brief Clip the segment from @p p1 to @p p2 to the rectangle, its edges included.
+     *
+     * The ends become those of the segment's part inside the rectangle, each in the order it
+     * was given (Liang-Barsky); an end inside stays as it is. For an integer @c T a new end is
+     * rounded to the nearest point, which stays inside.
+     *
+     * @return false, with @p p1 and @p p2 unchanged, when no part of the segment is inside.
+     */
     bool clip_line(point2<T>& p1, point2<T>& p2) const;
 };
+
+template<typename T>
+bool rectangle<T>::clip_line(point2<T>& p1, point2<T>& p2) const {
+    // The parameters t, 0 at p1 and 1 at p2, of the part inside, in at least double precision
+    using real = std::common_type_t<T, double>;
+    const auto to_real = [](T v) {
+        if constexpr (std::is_same_v<T, real>) {
+            return v;
+        } else {
+            return static_cast<real>(v);
+        }
+    };
+    const real x1 = to_real(p1.x);
+    const real y1 = to_real(p1.y);
+    const real dx = to_real(p2.x) - x1;
+    const real dy = to_real(p2.y) - y1;
+    real t_in = 0;
+    real t_out = 1;
+    // Each edge's side, as p (the change across it) and q (the room p1 has before it)
+    const auto bound = [&t_in, &t_out](real p, real q) {
+        if (p == 0) {
+            return q >= 0;                  // parallel to the edge: inside it, or not at all
+        }
+        const real t = q / p;
+        if (p < 0) {
+            t_in = t > t_in ? t : t_in;     // enters across the edge
+        } else {
+            t_out = t < t_out ? t : t_out;  // leaves across it
+        }
+        return t_in <= t_out;
+    };
+    if (!bound(-dx, x1 - to_real(min.x)) || !bound(dx, to_real(max.x) - x1) ||
+        !bound(-dy, y1 - to_real(min.y)) || !bound(dy, to_real(max.y) - y1)) {
+        return false;
+    }
+    // A point at t, kept inside: the rounding of t's arithmetic can step past an edge
+    const auto at = [&](real t, real from, real delta, T low, T high) {
+        real v = from + t * delta;
+        if constexpr (std::is_integral_v<T>) {
+            v = std::round(v);
+        }
+        const real lo = to_real(low);
+        const real hi = to_real(high);
+        v = v < lo ? lo : (v > hi ? hi : v);
+        if constexpr (std::is_same_v<T, real>) {
+            return v;
+        } else {
+            return static_cast<T>(v);
+        }
+    };
+    const auto point_at = [&](real t) {
+        return point2<T>{at(t, x1, dx, min.x, max.x), at(t, y1, dy, min.y, max.y)};
+    };
+    const point2<T> start = t_in > 0 ? point_at(t_in) : p1;
+    const point2<T> end = t_out < 1 ? point_at(t_out) : p2;
+    p1 = start;
+    p2 = end;
+    return true;
+}
 
 } // namespace euler::dda

@@ -155,23 +155,42 @@ public:
     
 private:
     // Pure integer implementation
-    int x_, y_;
-    int x2_, y2_;
-    int dx_, dy_;
-    int sx_, sy_;
-    int error_;
-    
-public:
-    /**
-     * @brief Construct integer line iterator
-     */
-    line_iterator(point2i start, point2i end)
-        : x_(start.x), y_(start.y), x2_(end.x), y2_(end.y) {
+    int x_ = 0, y_ = 0;
+    int x2_ = 0, y2_ = 0;
+    int dx_ = 0, dy_ = 0;
+    int sx_ = 1, sy_ = 1;
+    int error_ = 0;
+
+    void init(point2i start, point2i end) {
+        x_ = start.x;
+        y_ = start.y;
+        x2_ = end.x;
+        y2_ = end.y;
         dx_ = abs(x2_ - x_);
         dy_ = abs(y2_ - y_);
         sx_ = x_ < x2_ ? 1 : -1;
         sy_ = y_ < y2_ ? 1 : -1;
         error_ = dx_ - dy_;
+    }
+    
+public:
+    /**
+     * @brief Construct integer line iterator
+     */
+    line_iterator(point2i start, point2i end) {
+        init(start, end);
+    }
+
+    /**
+     * @brief Construct clipped line iterator: the line between the ends that
+     *        rectangle::clip_line() gives, none when no part is inside @p clip_rect
+     */
+    line_iterator(point2i start, point2i end, const rectangle<int>& clip_rect) {
+        if (!clip_rect.clip_line(start, end)) {
+            this->done_ = true;
+            return;
+        }
+        init(start, end);
     }
     
     /**
