@@ -4,7 +4,9 @@
 #include <euler/matrix/matrix.hh>
 #include <euler/core/approx_equal.hh>
 #include <doctest/doctest.h>
+#include <bit>
 #include <cmath>
+#include <cstdint>
 
 using namespace euler;
 
@@ -539,4 +541,25 @@ TEST_CASE("Basic math functions - Maximum") {
         vec3f result = max(ab, c2);
         CHECK(approx_equal(result, vec3f(3.0f, 12.0f, 7.0f)));
     }
+}
+TEST_CASE("Basic math functions - the arithmetic scalars are constant expressions") {
+    static_assert(euler::min(3, 7) == 3 && euler::max(3, 7) == 7);
+    static_assert(euler::min(2.5f, -1.0f) == -1.0f && euler::max(2.5, -1.0) == 2.5);
+    static_assert(euler::clamp(300, 0, 255) == 255 && euler::clamp(-4, 0, 255) == 0 && euler::clamp(17, 0, 255) == 17);
+    static_assert(euler::clamp(0.25f, 0.0f, 1.0f) == 0.25f);
+    static_assert(euler::saturate(1.5) == 1.0 && euler::saturate(-0.5f) == 0.0f);
+    static_assert(euler::sign(-3) == -1 && euler::sign(0) == 0 && euler::sign(2.0f) == 1.0f);
+    static_assert(euler::step(1.0f, 0.5f) == 0.0f && euler::step(1.0f, 1.0f) == 1.0f);
+    static_assert(euler::mix(0.0, 10.0, 0.25) == 2.5 && euler::lerp(2.0f, 4.0f, 0.5f) == 3.0f);
+    static_assert(euler::smoothstep(0.0, 1.0, 0.5) == 0.5 && euler::smoothstep(0.0f, 1.0f, 2.0f) == 1.0f);
+    static_assert(euler::mod(-7, 3) == 2 && euler::mod(7, -3) == -2 && euler::mod(6, 3) == 0);
+    static_assert(euler::rcp(4.0) == 0.25);
+    static_assert(euler::abs(-5) == 5 && euler::abs(5u) == 5u && euler::abs(-2.5f) == 2.5f && euler::abs(3.0) == 3.0);
+    constexpr double negative_zero = -0.0;
+    static_assert(std::bit_cast<std::uint64_t>(euler::abs(negative_zero)) == 0);
+    // The same values at run time
+    volatile double runtime_zero = -0.0;
+    CHECK_FALSE(std::signbit(euler::abs(static_cast<double>(runtime_zero))));
+    CHECK(euler::abs(-2.5f) == 2.5f);
+    CHECK(euler::clamp(300, 0, 255) == 255);
 }

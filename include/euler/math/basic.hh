@@ -526,7 +526,7 @@ constexpr K floored_mod(K x, K y) {
 
 // Scalar version
 template<typename T>
-inline auto mod(T x, T y) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto mod(T x, T y) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     #ifdef EULER_DEBUG
     EULER_CHECK(y != T(0), error_code::invalid_argument, "mod: division by zero");
     #endif
@@ -631,7 +631,7 @@ inline matrix<T, M, N, CM> fmod(const matrix<T, M, N, CM>& m, S divisor) {
 
 // Scalar version
 template<typename T>
-inline auto sign(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto sign(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return T((T(0) < x) - (x < T(0)));
 }
 
@@ -663,7 +663,7 @@ inline matrix<T, M, N, CM> sign(const matrix<T, M, N, CM>& m) {
 
 // Scalar version
 template<typename T>
-inline auto step(T edge, T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto step(T edge, T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return x < edge ? T(0) : T(1);
 }
 
@@ -711,7 +711,7 @@ inline matrix<T, M, N, CM> step(S edge, const matrix<T, M, N, CM>& m) {
 
 /// a(1 - t) + bt: the scalar lerp, under GLSL's name.
 template<typename T>
-inline auto mix(T a, T b, T t) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto mix(T a, T b, T t) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return a * (T(1) - t) + b * t;
 }
 
@@ -722,19 +722,19 @@ inline auto mix(T a, T b, T t) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
  * instead, exact at t = 0 only, and the two can differ by a rounding between.
  */
 template<typename T>
-inline auto lerp(T a, T b, T t) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto lerp(T a, T b, T t) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return mix(a, b, t);
 }
 
 // Clamp function
 template<typename T>
-inline auto clamp(T x, T min_val, T max_val) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto clamp(T x, T min_val, T max_val) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return x < min_val ? min_val : (x > max_val ? max_val : x);
 }
 
 // Saturate function (clamp to [0, 1])
 template<typename T>
-inline auto saturate(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto saturate(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return clamp(x, T(0), T(1));
 }
 
@@ -746,7 +746,7 @@ inline auto saturate(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
  * @p edge0, 1 from @p edge1, and smooth between.
  */
 template<typename T>
-inline auto smoothstep(T edge0, T edge1, T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto smoothstep(T edge0, T edge1, T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     const T t = clamp((x - edge0) / (edge1 - edge0), T(0), T(1));
     return t * t * (T(3) - T(2) * t);
 }
@@ -775,7 +775,7 @@ inline matrix<T, M, N, CM> saturate(const matrix<T, M, N, CM>& m) {
 
 // Reciprocal function
 template<typename T>
-inline auto rcp(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto rcp(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     #ifdef EULER_DEBUG
     EULER_CHECK(x != T(0), error_code::invalid_argument, "rcp: division by zero");
     #endif
@@ -876,8 +876,18 @@ inline matrix<T, M, N, CM> expm1(const matrix<T, M, N, CM>& m) {
 
 // Scalar version
 template<typename T>
-inline auto abs(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
-    return std::abs(x);
+constexpr auto abs(T x) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+    if constexpr (std::is_unsigned_v<T>) {
+        return x;
+    } else if constexpr (std::is_integral_v<T>) {
+        return x < T(0) ? T(-x) : x;
+    } else {
+        // std::abs is constexpr only from C++23: -0 and 0 both give 0 here, as std::abs gives
+        if (std::is_constant_evaluated()) {
+            return x < T(0) ? -x : (x == T(0) ? T(0) : x);
+        }
+        return std::abs(x);
+    }
 }
 
 // Vector version (pointwise)
@@ -912,7 +922,7 @@ inline matrix<T, M, N, CM> abs(const matrix<T, M, N, CM>& m) {
 
 // Scalar version
 template<typename T>
-inline auto min(T a, T b) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto min(T a, T b) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return a < b ? a : b;
 }
 
@@ -988,7 +998,7 @@ inline matrix<T, M, N, CM> min(S value, const matrix<T, M, N, CM>& m) {
 
 // Scalar version
 template<typename T>
-inline auto max(T a, T b) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
+constexpr auto max(T a, T b) -> std::enable_if_t<std::is_arithmetic_v<T>, T> {
     return a > b ? a : b;
 }
 
