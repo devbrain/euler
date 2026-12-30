@@ -16,7 +16,7 @@ TEST_CASE("Angle operations - conversions") {
         
         auto r2 = constants<float>::pi * 1.0_rad;
         auto d2 = to_degrees(r2);
-        CHECK(std::abs(d2.value() - 180.0f) < 1e-5f);
+        CHECK(d2.value() == doctest::Approx(180.0f).epsilon(1e-6f));
     }
     
     SUBCASE("Identity conversions") {
@@ -176,7 +176,7 @@ TEST_CASE("Angle operations - components") {
         
         // Test in degrees
         auto angle_deg = angle_from_components<degree<float>>(1.0f, 1.0f);  // Northeast
-        CHECK(std::abs(angle_deg.value() - 45.0f) < 1e-5f);
+        CHECK(angle_deg.value() == doctest::Approx(45.0f).epsilon(1e-6f));
         
         angle_deg = angle_from_components<degree<float>>(-1.0f, 1.0f);  // Southeast
         CHECK(std::abs(angle_deg.value() + 45.0f) < 1e-5f);

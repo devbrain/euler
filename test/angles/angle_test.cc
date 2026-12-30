@@ -68,10 +68,10 @@ TEST_CASE("Angle conversions") {
     SUBCASE("Radian to degree conversion") {
         radian<float> r(constants<float>::pi);
         degree<float> d(r);
-        CHECK(std::abs(d.value() - 180.0f) < 1e-5f);
+        CHECK(d.value() == doctest::Approx(180.0f).epsilon(1e-6f));
         
         auto d2 = to_degrees(constants<float>::half_pi * 1.0_rad);
-        CHECK(std::abs(d2.value() - 90.0f) < 1e-5f);
+        CHECK(d2.value() == doctest::Approx(90.0f).epsilon(1e-6f));
     }
     
     SUBCASE("Round trip conversions") {
@@ -371,7 +371,7 @@ TEST_CASE("Angle interpolation") {
         auto d = 10.0_deg;
         auto mid = lerp(c, d, 0.5f);
         bool is_near_zero = std::abs(mid.value() - 0.0f) < 1e-5f;
-        bool is_near_360 = std::abs(mid.value() - 360.0f) < 1e-5f;
+        bool is_near_360 = mid.value() == doctest::Approx(360.0f).epsilon(1e-6f);
         CHECK((is_near_zero || is_near_360));
     }
     
@@ -436,7 +436,7 @@ TEST_CASE("Angle utilities") {
         CHECK(std::abs(angle.value() - constants<float>::half_pi) < 1e-6f);
         
         auto angle_deg = angle_from_components<degree<float>>(0.0f, -1.0f);
-        CHECK(std::abs(angle_deg.value() - 180.0f) < 1e-5f);
+        CHECK(angle_deg.value() == doctest::Approx(180.0f).epsilon(1e-6f));
     }
 }
 
