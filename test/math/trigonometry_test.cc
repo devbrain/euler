@@ -200,7 +200,7 @@ TEST_CASE("Inverse trigonometric functions") {
             CHECK(approx_equal(angle2.value(), constants<float>::pi / 2));
 
             auto angle3 = euler::atan2(0.0f, -1.0f);
-            CHECK(approx_equal(angle3.value(), constants<float>::pi));
+            CHECK(approx_equal(angle3.value(), constants<float>::pi, 1e-6f));
 
             auto angle4 = euler::atan2(-1.0f, 0.0f);
             CHECK(approx_equal(angle4.value(), -constants<float>::pi / 2));

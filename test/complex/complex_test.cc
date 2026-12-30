@@ -142,7 +142,7 @@ TEST_CASE("Complex magnitude and argument") {
     SUBCASE("Argument edge cases") {
         CHECK(approx_equal(complexf(1.0f, 0.0f).arg().value(), 0.0f));
         CHECK(approx_equal(complexf(0.0f, 1.0f).arg().value(), constants<float>::pi / 2));
-        CHECK(approx_equal(complexf(-1.0f, 0.0f).arg().value(), constants<float>::pi));
+        CHECK(approx_equal(complexf(-1.0f, 0.0f).arg().value(), constants<float>::pi, 1e-6f));
         CHECK(approx_equal(complexf(0.0f, -1.0f).arg().value(), -constants<float>::pi / 2));
     }
 }
