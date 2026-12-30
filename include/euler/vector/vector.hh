@@ -65,7 +65,7 @@ public:
         static_assert(sizeof...(Args) == N, "Number of arguments must match vector dimension");
         std::array<T, N> values = {static_cast<T>(args)...};
         for (size_t i = 0; i < N; ++i) {
-            (*this)[i] = values[i];
+            this->data()[i] = values[i];
         }
     }
     
@@ -79,7 +79,7 @@ public:
     constexpr vector(const matrix<T, R, C, Layout>& m) noexcept {
         // Just copy the elements linearly - vectors are always stored contiguously
         for (size_t i = 0; i < N; ++i) {
-            (*this)[i] = m[i];
+            this->data()[i] = m.data()[i];
         }
     }
     
@@ -92,30 +92,30 @@ public:
         return base_type::operator[](idx);
     }
     
-    // Named component access for common sizes
+    // Named component access for common sizes; the size bounds the index, so no check runs
     template<size_t M = N>
-    std::enable_if_t<M >= 1, reference> constexpr x() noexcept { return (*this)[0]; }
+    std::enable_if_t<M >= 1, reference> constexpr x() noexcept { return this->data()[0]; }
     
     template<size_t M = N>
-    std::enable_if_t<M >= 1, const_reference> constexpr x() const noexcept { return (*this)[0]; }
+    std::enable_if_t<M >= 1, const_reference> constexpr x() const noexcept { return this->data()[0]; }
     
     template<size_t M = N>
-    std::enable_if_t<M >= 2, reference> constexpr y() noexcept { return (*this)[1]; }
+    std::enable_if_t<M >= 2, reference> constexpr y() noexcept { return this->data()[1]; }
     
     template<size_t M = N>
-    std::enable_if_t<M >= 2, const_reference> constexpr y() const noexcept { return (*this)[1]; }
+    std::enable_if_t<M >= 2, const_reference> constexpr y() const noexcept { return this->data()[1]; }
     
     template<size_t M = N>
-    std::enable_if_t<M >= 3, reference> constexpr z() noexcept { return (*this)[2]; }
+    std::enable_if_t<M >= 3, reference> constexpr z() noexcept { return this->data()[2]; }
     
     template<size_t M = N>
-    std::enable_if_t<M >= 3, const_reference> constexpr z() const noexcept { return (*this)[2]; }
+    std::enable_if_t<M >= 3, const_reference> constexpr z() const noexcept { return this->data()[2]; }
     
     template<size_t M = N>
-    std::enable_if_t<M >= 4, reference> constexpr w() noexcept { return (*this)[3]; }
+    std::enable_if_t<M >= 4, reference> constexpr w() noexcept { return this->data()[3]; }
     
     template<size_t M = N>
-    std::enable_if_t<M >= 4, const_reference> constexpr w() const noexcept { return (*this)[3]; }
+    std::enable_if_t<M >= 4, const_reference> constexpr w() const noexcept { return this->data()[3]; }
     
     // Alternative names for components
     template<size_t M = N>
@@ -146,7 +146,7 @@ public:
     constexpr T length_squared() const {
         T sum = T(0);
         for (size_t i = 0; i < N; ++i) {
-            sum += (*this)[i] * (*this)[i];
+            sum += this->data()[i] * this->data()[i];
         }
         return sum;
     }
@@ -233,14 +233,14 @@ public:
     // Conversion from row vector (for N == 1 it is the copy from base_type above)
     explicit constexpr column_vector(const matrix<T, 1, N>& row_vec) noexcept requires (N != 1) {
         for (size_t i = 0; i < N; ++i) {
-            (*this)[i] = row_vec[i];
+            this->data()[i] = row_vec.data()[i];
         }
     }
     
     // Conversion from generic vector
     explicit constexpr column_vector(const vector<T, N>& v) noexcept {
         for (size_t i = 0; i < N; ++i) {
-            (*this)[i] = v[i];
+            this->data()[i] = v.data()[i];
         }
     }
     
@@ -282,21 +282,21 @@ public:
     constexpr row_vector(Args... args) : base_type{} {
         T values[] = {static_cast<T>(args)...};
         for (size_t i = 0; i < N; ++i) {
-            (*this)[i] = values[i];
+            this->data()[i] = values[i];
         }
     }
     
     // Conversion from column vector (for N == 1 it is the copy from base_type above)
     explicit constexpr row_vector(const matrix<T, N, 1>& col_vec) noexcept requires (N != 1) {
         for (size_t i = 0; i < N; ++i) {
-            (*this)[i] = col_vec[i];
+            this->data()[i] = col_vec.data()[i];
         }
     }
     
     // Conversion from generic vector
     explicit constexpr row_vector(const vector<T, N>& v) noexcept {
         for (size_t i = 0; i < N; ++i) {
-            (*this)[i] = v[i];
+            this->data()[i] = v.data()[i];
         }
     }
     
